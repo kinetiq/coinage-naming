@@ -1,0 +1,371 @@
+"""Engine tests: heuristics, generation, filtering, slop signals, scoring math, batches, feedback and the CLI.
+No network. Run: python -m unittest discover tests"""
+
+import io
+import json
+import os
+import random
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "coinage" / "engine"))
+
+from coinage import batches, filters, generate, morphology, phonetics, rank, review, slop, store  # noqa: E402
+from coinage import evolve as evo  # noqa: E402
+from coinage.cli import main  # noqa: E402
+
+BRIEF = {"title": "Test Studio", "product": "An app that turns a screenplay into a full-cast audio drama.",
+         "audience": "audio drama makers", "impressions": ["crafted", "warm"],
+         "literal_terms": ["audio", "drama", "script", "voice"]}
+LEXICON = [{"word": w, "category": c, "distance": d} for w, c, d in [
+    ("thunder", "jargon", 1), ("gravel", "jargon", 2), ("lantern", "culture", 2), ("marrow", "far", 3),
+    ("tremolo", "jargon", 2), ("hearth", "far", 3), ("bellows", "far", 3), ("quill", "adjacent", 2),
+    ("ensemble", "core", 1), ("cue", "core", 1)]]
+
+
+class TempHome(unittest.TestCase):
+    """Each test gets its own COINAGE_HOME."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.old = os.environ.get("COINAGE_HOME")
+        os.environ["COINAGE_HOME"] = self.tmp.name
+
+    def tearDown(self):
+        if self.old is None:
+            os.environ.pop("COINAGE_HOME", None)
+        else:
+            os.environ["COINAGE_HOME"] = self.old
+        self.tmp.cleanup()
+
+    def make_project(self) -> store.Project:
+        project = store.create_project("test", BRIEF)
+        for w in LEXICON:
+            project.conn.execute("INSERT INTO lexicon (word, category, distance) VALUES (?,?,?)",
+                                 (w["word"], w["category"], w["distance"]))
+        project.conn.commit()
+        morphology.build_bank(project)
+        return project
+
+
+class PhoneticsTests(unittest.TestCase):
+    def test_normalize_strips_accents_and_punctuation(self):
+        self.assertEqual(phonetics.normalize("Café-Noir 2"), "cafenoir")
+
+    def test_syllables(self):
+        self.assertEqual(phonetics.syllabify("thundersheet"), ["thun", "der", "sheet"])
+        self.assertEqual(phonetics.syllabify("forge"), ["forge"])
+        self.assertEqual(phonetics.syllable_count("lumino"), 3)
+
+    def test_phonetic_key_groups_sound_alikes(self):
+        self.assertEqual(phonetics.phon_key("Lumix"), phonetics.phon_key("Lumyx"))
+        self.assertEqual(phonetics.phon_key("Fonix"), phonetics.phon_key("Phonix"))
+        self.assertNotEqual(phonetics.phon_key("Kodak"), phonetics.phon_key("Slack"))
+
+    def test_pronounceability_flags_clusters(self):
+        self.assertEqual(phonetics.pronounceability("gravelbox")[0], 1.0)
+        self.assertLess(phonetics.pronounceability("xqzt")[0], 0.6)
+        self.assertLess(phonetics.pronounceability("brtkla")[0], 0.8)
+
+    def test_similarity(self):
+        self.assertGreater(phonetics.similarity("Lumino", "Lumeno"), 0.8)
+        self.assertLess(phonetics.similarity("Thundersheet", "Earwright"), 0.4)
+
+
+class GenerateTests(TempHome):
+    def test_smooth_join_avoids_bad_seams(self):
+        rng = random.Random(1)
+        self.assertEqual(generate.smooth_join("lumi", "ara", rng), "lumara")
+        self.assertEqual(generate.smooth_join("cor", "ring", rng), "coring")
+        joined = generate.smooth_join("brakt", "strom", rng)
+        self.assertGreater(phonetics.pronounceability(joined)[0], 0.5)
+
+    def test_blend_uses_overlap(self):
+        self.assertEqual(generate.blend("motel", "elegant"), "motelegant")
+        self.assertIsNone(generate.blend("ab", "cd"))
+
+    def test_generate_records_provenance(self):
+        project = self.make_project()
+        drafts = generate.generate(project, 300, seed=7)
+        self.assertGreater(len(drafts), 200)
+        strategies = {d.strategy for d in drafts}
+        self.assertTrue({"recombination", "portmanteau", "compound"} <= strategies)
+        self.assertTrue(all(d.sources for d in drafts))
+        stats = generate.add_candidates(project, drafts)
+        self.assertEqual(stats["added"] + stats["duplicates"], len(drafts))
+
+    def test_generation_is_reproducible(self):
+        project = self.make_project()
+        a = [d.name for d in generate.generate(project, 100, seed=3)]
+        b = [d.name for d in generate.generate(project, 100, seed=3)]
+        self.assertEqual(a, b)
+
+
+class SlopTests(unittest.TestCase):
+    def test_overused_patterns_score_high(self):
+        self.assertGreaterEqual(slop.code_signals("Scriptify", ["script"], [])[0], 40)
+        self.assertGreaterEqual(slop.code_signals("Lumina", [], [])[0], 25)
+        self.assertGreaterEqual(slop.code_signals("Calendly", [], [])[0], 20)
+
+    def test_misspelled_real_word(self):
+        points, reasons = slop.code_signals("Orchesdra", [], [], lexicon=["orchestra"])
+        self.assertGreaterEqual(points, 30)
+        self.assertIn("misspelled real word 'orchestra'", reasons)
+        self.assertLess(slop.code_signals("Orchestra", [], [], lexicon=["orchestra"])[0], 30)
+
+    def test_repeated_chunk(self):
+        self.assertIn("repeated chunk", slop.code_signals("Hearthearth", [], [])[1])
+
+    def test_clean_name_scores_low(self):
+        self.assertLess(slop.code_signals("Thundersheet", ["audio", "drama"], [])[0], 15)
+
+    def test_baseline_proximity(self):
+        points, reasons = slop.code_signals("Narratto", [], ["narrato"])
+        self.assertGreaterEqual(points, 60)
+        self.assertTrue(any("baseline" in r for r in reasons))
+
+    def test_final_slop_blend(self):
+        self.assertEqual(slop.final_slop(None, 40), 40)
+        self.assertEqual(slop.final_slop(10, 100), 100)
+        self.assertEqual(slop.final_slop(2, 0), 20)
+        self.assertEqual(slop.final_slop(9, 0), 90)
+
+
+class FilterTests(TempHome):
+    def test_filter_outcomes(self):
+        project = self.make_project()
+        project.conn.execute("INSERT INTO baseline (name, norm, source) VALUES ('DramaAI', 'dramaai', 'cold-1')")
+        names = ["Thundersheet", "Thundershete", "Xq", "Brtklmnop", "Shitake", "Scriptifyly", "DramaAI", "Gravelo"]
+        generate.add_candidates(project, [generate.Draft(n, "test", ["x"], generator="agent") for n in names])
+        counts = filters.run(project)
+        status = {r["name"]: (r["status"], r["filter_reason"]) for r in project.rows(
+            "SELECT name, status, filter_reason FROM candidate")}
+        self.assertEqual(status["Xq"][0], "filtered")
+        self.assertEqual(status["Brtklmnop"][0], "filtered")
+        self.assertIn("blocked", status["Shitake"][1])
+        self.assertEqual(status["DramaAI"][0], "slop")
+        self.assertEqual(status["Thundersheet"][0], "ready")
+        self.assertEqual(status["Thundershete"][0], "variant")
+        self.assertEqual(sum(counts.values()), len(names))
+
+    def test_rejected_family_is_filtered_next_round(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft("Gravelo", "test", ["x"], generator="agent")])
+        filters.run(project)
+        evo.apply_feedback(project, "reject Gravelo dislike")
+        generate.add_candidates(project, [generate.Draft("Gravello", "test", ["x"], generator="agent")])
+        filters.run(project)
+        row = project.conn.execute("SELECT status FROM candidate WHERE norm = 'gravello'").fetchone()
+        self.assertEqual(row["status"], "filtered")
+
+
+class RankTests(TempHome):
+    def test_creative_total_uses_weights(self):
+        self.assertEqual(rank.creative_total({k: 10 for k in store.DEFAULT_WEIGHTS}), 100.0)
+        self.assertEqual(rank.creative_total({"memorability": 5}), 50.0)
+        self.assertIsNone(rank.creative_total({}))
+
+    def test_preference_follows_feedback(self):
+        project = self.make_project()
+        names = ["Gravelo", "Gravela", "Zentrix"]
+        generate.add_candidates(project, [generate.Draft(n, "test", ["x"], generator="agent") for n in names])
+        evo.apply_feedback(project, "favorite Gravelo")
+        cands = [dict(r) for r in project.rows("SELECT id, norm, strategy FROM candidate")]
+        prefs = rank.preference_scores(project, cands)
+        by_name = {c["norm"]: prefs[c["id"]] for c in cands}
+        self.assertGreater(by_name["gravela"], by_name["zentrix"])
+
+
+class BatchTests(TempHome):
+    def _ready_project(self):
+        project = self.make_project()
+        generate.add_candidates(project, generate.generate(project, 200, seed=5))
+        filters.run(project)
+        return project
+
+    def test_slop_and_score_roundtrip_is_blind(self):
+        project = self._ready_project()
+        paths = batches.export(project, "slop", size=40, limit=60)
+        self.assertEqual(len(paths), 2)
+        for path in paths:
+            data = json.loads(path.read_text())
+            self.assertEqual(set(data["items"][0]), {"id", "name"})
+            out = {"model": "test", "results": [{"id": i["id"], "slop": 2 if n % 3 else 9, "flags": []}
+                                                for n, i in enumerate(data["items"])]}
+            Path(data["write_results_to"]).write_text(json.dumps(out))
+            batches.import_results(project, Path(data["write_results_to"]))
+        counts = {r["status"]: r["n"] for r in project.rows(
+            "SELECT status, COUNT(*) n FROM candidate GROUP BY status")}
+        self.assertGreater(counts.get("judged", 0), 0)
+        self.assertGreater(counts.get("slop", 0), 0)
+        self.assertEqual(batches.pending(project), [])
+
+        paths = batches.export(project, "score", size=100)
+        data = json.loads(paths[0].read_text())
+        self.assertIn("rubric", data)
+        self.assertNotIn("strategy", json.dumps(data["items"]))
+        out = {"results": [{"id": i["id"], **{c: 7 for c in batches.CRITERIA}} for i in data["items"]]}
+        Path(data["write_results_to"]).write_text(json.dumps(out))
+        batches.import_results(project, Path(data["write_results_to"]))
+        board = rank.leaderboard(project)
+        self.assertTrue(board)
+        self.assertEqual(board[0]["creative"], 70.0)
+
+    def test_export_skips_items_in_flight(self):
+        project = self._ready_project()
+        first = batches.export(project, "slop", size=500, limit=30)
+        second = batches.export(project, "slop", size=500, limit=30)
+        ids1 = {i["id"] for i in json.loads(first[0].read_text())["items"]}
+        ids2 = {i["id"] for i in json.loads(second[0].read_text())["items"]}
+        self.assertFalse(ids1 & ids2)
+
+    def test_triage_culls_and_limits_slop_pool(self):
+        project = self._ready_project()
+        path = batches.export(project, "triage", size=50, limit=50)[0]
+        data = json.loads(path.read_text())
+        self.assertEqual(data["keep_max"], 6)
+        keep = [i["id"] for i in data["items"]][:4]
+        Path(data["write_results_to"]).write_text(json.dumps({"keep": keep + [999999]}))
+        counts = batches.import_results(project, Path(data["write_results_to"]))
+        self.assertEqual(counts["results"], 4)
+        culled = project.conn.execute("SELECT COUNT(*) FROM candidate WHERE status = 'culled'").fetchone()[0]
+        self.assertEqual(culled, 46)
+        slop_ids = {r["id"] for r in batches.select(project, "slop", 500) if r["generator"] == "engine"}
+        self.assertEqual(slop_ids, set(keep))
+
+    def test_import_ignores_foreign_ids(self):
+        project = self._ready_project()
+        path = batches.export(project, "slop", size=10, limit=10)[0]
+        data = json.loads(path.read_text())
+        out = {"results": [{"id": 999999, "slop": 1}] + [{"id": i["id"], "slop": 1} for i in data["items"]]}
+        Path(data["write_results_to"]).write_text(json.dumps(out))
+        counts = batches.import_results(project, Path(data["write_results_to"]))
+        self.assertEqual(counts["ignored"], 1)
+        self.assertEqual(counts["results"], 10)
+
+
+class FeedbackTests(TempHome):
+    def test_parse_feedback(self):
+        parsed = evo.parse_feedback("coinage-feedback\nfavorite 12 15\nreject 7 Gravelo too_literal: like a toy\n"
+                                    "note 3: love it")
+        self.assertEqual(parsed[0], ("favorite", ["12", "15"], "", ""))
+        self.assertEqual(parsed[1], ("reject", ["7", "Gravelo"], "too_literal", "like a toy"))
+        self.assertEqual(parsed[2], ("note", ["3"], "", "love it"))
+
+    def test_unknown_action_raises(self):
+        with self.assertRaises(ValueError):
+            evo.parse_feedback("maybe 12")
+
+    def test_evolve_keeps_exploration_share(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft("Gravelo", "test", ["gravel"], generator="agent")])
+        evo.apply_feedback(project, "favorite Gravelo")
+        drafts, stats = evo.evolve(project, 200)
+        self.assertEqual(stats["round"], 2)
+        self.assertEqual(stats["explore"], 50)
+        self.assertTrue(any(d.strategy in ("mutation", "evolution") for d in drafts))
+        self.assertTrue(any(1 in d.parents for d in drafts))
+
+
+class ReviewAndCliTests(TempHome):
+    def run_cli(self, *argv) -> str:
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(list(argv))
+        self.assertEqual(code, 0, buf.getvalue())
+        return buf.getvalue()
+
+    def test_cli_flow_without_network(self):
+        tmp = Path(self.tmp.name)
+        (tmp / "brief.json").write_text(json.dumps(BRIEF))
+        (tmp / "lex.json").write_text(json.dumps({"words": LEXICON}))
+        (tmp / "base.json").write_text(json.dumps({"source": "cold-1", "names": ["DramaAI", "Scriptly"]}))
+        (tmp / "gen.json").write_text(json.dumps({"generator": "agent:dictionary", "candidates": [
+            {"name": "Thundersheet", "strategy": "dictionary", "sources": ["thunder sheet"], "rationale": "r"}]}))
+        self.run_cli("init", "--brief", str(tmp / "brief.json"))
+        self.run_cli("baseline", str(tmp / "base.json"))
+        self.run_cli("lexicon", str(tmp / "lex.json"))
+        self.assertIn("generated", self.run_cli("generate", "-n", "300"))
+        self.assertIn("imported: 1 new", self.run_cli("candidates", str(tmp / "gen.json")))
+        self.assertIn("next: 'batch export --stage triage'", self.run_cli("status"))
+        self.run_cli("config", "--set", "budget.score=5")
+        self.assertEqual(store.open_project().config()["budget"]["score"], 5)
+        out = self.run_cli("batch", "export", "--stage", "slop", "--limit", "20")
+        self.assertIn("batch file", out)
+        self.run_cli("stats")
+
+    def test_review_page_renders(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft("Gravelo", "test", ["x"], generator="agent")])
+        project.conn.execute("UPDATE candidate SET status = 'scored'")
+        project.conn.commit()
+        path = review.write(project)
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("Gravelo", text)
+        self.assertNotIn("__DATA__", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class PackagingTests(unittest.TestCase):
+    def test_plugin_agents_match_skill_agents(self):
+        root = Path(__file__).resolve().parents[1]
+        source = {p.name: p.read_text(encoding="utf-8") for p in (root / "skills" / "coinage" / "agents").glob("*.md")}
+        plugin = {p.name: p.read_text(encoding="utf-8") for p in (root / "agents").glob("*.md")}
+        self.assertEqual(source, plugin, "run python tools/sync_agents.py")
+
+    def test_agent_frontmatter(self):
+        root = Path(__file__).resolve().parents[1]
+        for path in (root / "skills" / "coinage" / "agents").glob("*.md"):
+            head = path.read_text(encoding="utf-8").split("---")[1]
+            self.assertIn(f"name: {path.stem}", head)
+            self.assertIn("description:", head)
+            self.assertRegex(head, r"model: (haiku|sonnet|opus|inherit)")
+
+
+class ConvergenceTests(TempHome):
+    def test_isolated_generators_agreeing_raises_slop(self):
+        project = self.make_project()
+        drafts = [generate.Draft("Onceupon", "metaphor", ["x"], generator=f"agent:{g}")
+                  for g in ("metaphor", "dictionary", "evolve", "unconstrained")]
+        stats = generate.add_candidates(project, drafts)
+        self.assertEqual((stats["added"], stats["duplicates"]), (1, 3))
+        self.assertEqual(filters.convergence_counts(project), {1: 4})
+        filters.run(project)
+        code = store.latest_scores(project, "slop")[1]["code"]
+        self.assertEqual(code, 10)
+
+    def test_engine_duplicates_do_not_count(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft("Gravelo", "x", ["x"]) for _ in range(3)])
+        self.assertEqual(filters.convergence_counts(project), {})
+
+
+class FavoritesGetMeasuredTests(TempHome):
+    def test_user_coined_favorite_is_judged_and_scored_without_losing_status(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft("Rivetron", "user", ["rivet"], generator="user")])
+        filters.run(project)
+        evo.apply_feedback(project, "favorite Rivetron")
+        slop_rows = batches.select(project, "slop", 50)
+        self.assertIn("Rivetron", [r["name"] for r in slop_rows])
+        path = batches.export(project, "slop", size=50, limit=50)[0]
+        data = json.loads(path.read_text())
+        Path(data["write_results_to"]).write_text(json.dumps(
+            {"results": [{"id": i["id"], "slop": 3} for i in data["items"]]}))
+        batches.import_results(project, Path(data["write_results_to"]))
+        self.assertIn("Rivetron", [r["name"] for r in batches.select(project, "score", 50)])
+        path = batches.export(project, "score", size=50)[0]
+        data = json.loads(path.read_text())
+        Path(data["write_results_to"]).write_text(json.dumps(
+            {"results": [{"id": i["id"], **{c: 8 for c in batches.CRITERIA}} for i in data["items"]]}))
+        batches.import_results(project, Path(data["write_results_to"]))
+        row = project.conn.execute("SELECT status FROM candidate WHERE norm = 'rivetron'").fetchone()
+        self.assertEqual(row["status"], "favorite")
+        board = {r["name"]: r for r in rank.leaderboard(project)}
+        self.assertEqual(board["Rivetron"]["creative"], 80.0)

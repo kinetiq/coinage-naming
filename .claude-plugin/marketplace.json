@@ -1,0 +1,12 @@
+{
+  "name": "coinage-naming",
+  "description": "Coinage Naming: a naming engine for products, brands and domains.",
+  "owner": { "name": "Brian MacKay" },
+  "plugins": [
+    {
+      "name": "coinage",
+      "source": "./",
+      "description": "Find distinctive product and brand names with verified domain availability."
+    }
+  ]
+}

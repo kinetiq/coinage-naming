@@ -1,0 +1,6 @@
+{
+  "_about": "English substrings that make a name unusable in most markets. Matched on the normalized name. Prefix ^ means start-only. Projects can add more with config 'banned'.",
+  "substrings": ["shit", "fuck", "fuk", "cunt", "nigg", "fag", "slut", "whore", "rape", "nazi", "porn", "piss",
+                 "dick", "cock", "kkk", "twat", "wank", "jizz", "bitch", "puss", "turd", "poop", "^anal", "^anus",
+                 "^tit", "^cum", "^sex", "^ass", "^butt", "^fart", "^kill", "^die", "^hitl", "^isis"]
+}

@@ -1,0 +1,92 @@
+# Coinage Naming
+
+A naming engine for products, brands and domains, built as a Claude Code plugin.
+
+Ask an AI model to name your product and you get the same names everyone else gets: Lumina, Narratify, VoiceForge.
+Coinage treats naming as a search problem instead. Code generates thousands of candidates. Separate agents throw out
+the formulaic ones, score the rest without knowing where they came from, and research the shortlist. Domains are
+checked against the actual registries. Each round learns from what you liked and rejected.
+
+## What it does
+
+- **Builds a lexicon** of 200-odd words, roots and references around your product, many of them far from the
+  obvious. This is the raw material for names.
+- **Generates thousands of names** in code: recombined fragments, portmanteaus, compounds, truncations and
+  mutations. Separate agents add names built from metaphor, unlikely pairings, real roots and sound.
+- **Measures predictability.** Three throwaway agents name your product the lazy way. Anything close to their
+  output is penalized as predictable.
+- **Runs an anti-slop gate.** A dedicated judge flags formula names: startup suffixes, fake Latin, forced blends,
+  literal category words.
+- **Scores blind.** The scorer sees only the brief, the rubric and the names. Weighted totals are computed in code.
+- **Checks real domains** with RDAP, WHOIS, DNS and an HTTP probe. Results distinguish likely available,
+  registered and active, parked, and for sale. A failed lookup is reported as unknown, never as available.
+- **Researches collisions** for the shortlist, with source links and a note on what was seen versus inferred.
+- **Learns from you.** Favorite, shortlist or reject names (with a reason). The next round mutates and recombines
+  what you liked, and keeps a quarter of its budget for fresh ideas.
+
+Each name keeps five separate measures: creative, slop, taste, availability and collision risk. They are never
+merged into one opaque score.
+
+## Install
+
+Requires Claude Code and Python 3.10 or newer. Coinage uses only the Python standard library, so there is nothing to
+`pip install`.
+
+In Claude Code:
+
+```
+/plugin marketplace add <owner>/coinage-naming
+/plugin install coinage@coinage-naming
+```
+
+To use the skill without the plugin, clone this repo and copy `skills/coinage` to `~/.claude/skills/coinage`. The
+skill then runs its agents through the general-purpose agent type.
+
+## Use
+
+```
+/coinage an app that turns a screenplay into a full-cast audio drama
+```
+
+Coinage asks a few questions (audience, personality, domain rules), then runs the pipeline. A standard run makes
+about 4,000 candidates, judges 600, scores 250 and checks domains for the top 40. You get a ranked table in chat and
+a review page where you can mark names. Paste the page's feedback back to Claude to start the next round.
+
+Projects are saved in `~/.coinage/projects/` (set `COINAGE_HOME` to change this). Nothing is ever deleted, rejected
+names included.
+
+## Engine commands
+
+The skill drives these. You can also run them yourself:
+
+```
+python skills/coinage/engine/run.py status        # state of the current project and the next step
+python skills/coinage/engine/run.py rank --top 20 # leaderboard
+python skills/coinage/engine/run.py show 42       # full record for one name
+python skills/coinage/engine/run.py stats         # slop rate and yield by strategy
+python skills/coinage/engine/run.py domains --check example.com example.io
+```
+
+Run `python skills/coinage/engine/run.py --help` for the full list.
+
+## Limits
+
+- Domain results are evidence, not a purchase guarantee. Confirm price and availability at a registrar.
+- Collision research is a preliminary screen, not legal clearance. Use a trademark professional before launch.
+- Pronounceability and spelling checks are tuned for English.
+- A standard run uses roughly 25 to 35 agent calls. Most of them run on small, fast models.
+
+## Development
+
+```
+python -m unittest discover tests     # no network needed
+python tools/sync_agents.py           # after editing skills/coinage/agents/*.md
+claude plugin validate ./
+```
+
+See [DESIGN.md](DESIGN.md) for the architecture. The domain WHOIS approach borrows ideas from
+[Thingsmith](https://github.com/samshennan/thingsmith) (MIT).
+
+## License
+
+MIT

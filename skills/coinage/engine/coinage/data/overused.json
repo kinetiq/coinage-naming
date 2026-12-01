@@ -1,0 +1,34 @@
+{
+  "_about": "Signals that raise the creative burden on a name. A hit is not a ban: it adds slop points the name must earn back. Weights are slop points (0-100 scale). Patterns starting with re: are regexes on the normalized name.",
+  "suffixes": {
+    "ly": 22, "ify": 25, "fy": 18, "io": 18, "ai": 22, "hub": 25, "verse": 25, "flow": 22, "sync": 22,
+    "labs": 22, "lab": 18, "ster": 12, "ology": 15, "bot": 20, "gpt": 30, "base": 15, "stack": 18,
+    "cloud": 20, "ops": 18, "hq": 15, "mate": 15, "buddy": 20, "wise": 15, "genie": 25, "pilot": 20,
+    "ninja": 25, "guru": 25, "wiz": 18, "iq": 18, "ora": 12, "ara": 8, "ia": 6, "able": 10, "kit": 10,
+    "craft": 18, "forge": 20, "smith": 10, "spark": 20, "mind": 18, "loop": 15, "grid": 12, "pulse": 18,
+    "wave": 15, "sphere": 18, "nest": 12, "box": 8
+  },
+  "prefixes": {
+    "my": 18, "go": 12, "smart": 25, "open": 12, "true": 15, "omni": 18, "neo": 18, "meta": 18,
+    "hyper": 18, "ultra": 15, "super": 15, "insta": 22, "zap": 12, "get": 10, "re": 4, "un": 6,
+    "quantum": 30, "nexus": 30, "auto": 12, "easy": 18, "simpl": 18, "clear": 12, "bright": 15
+  },
+  "words": {
+    "nova": 25, "nexus": 30, "quantum": 28, "zen": 20, "spark": 20, "genie": 25, "pulse": 18, "vibe": 20,
+    "boost": 18, "peak": 15, "snap": 15, "magic": 20, "elevate": 28, "thrive": 25, "empower": 30,
+    "bloom": 18, "horizon": 22, "summit": 20, "apex": 22, "vertex": 24, "zenith": 26, "lumina": 28,
+    "luma": 22, "aura": 22, "echo": 22, "nimbus": 22, "vanta": 22, "aether": 26, "orbit": 18, "atlas": 20,
+    "stellar": 20, "ember": 18, "haven": 18, "kindred": 15, "verve": 18, "clarity": 22, "infinite": 22,
+    "synergy": 30, "catalyst": 24, "beacon": 20, "compass": 18, "keystone": 18, "pinnacle": 24, "fusion": 20,
+    "prism": 18, "spectrum": 18, "cortex": 20, "neural": 22, "cognit": 22, "sage": 15, "oracle": 18,
+    "muse": 15, "nest": 10, "hive": 15, "tribe": 15, "anchor": 15, "pillar": 15, "legacy": 18, "evolve": 20,
+    "ignite": 22, "unlock": 20, "amplify": 22, "harmony": 18, "serene": 15, "radiant": 18, "solace": 15,
+    "whisper": 15, "storyteller": 20, "wonder": 15, "dream": 18, "imagine": 20, "canvas": 15, "studio": 10
+  },
+  "patterns": {
+    "re:[b-df-hj-np-tv-z]r$": 15,
+    "re:x$": 8,
+    "re:^[a-z]{2,}ly$": 10,
+    "re:yy|kk|zz": 10
+  }
+}
