@@ -32,6 +32,7 @@ recent project and the next step. Use `--project <slug>` before the command to p
 |---|---|---|
 | `coinage:coinage-baseline` | Predictable names, so code can push away from them | 3, isolated |
 | `coinage:coinage-lexicographer` | Project lexicon: 180–260 words, roots and references | 1 |
+| `coinage:coinage-scout` | 6–8 naming directions with sample names, for the user to pick | 1 |
 | `coinage:coinage-generator` | Names from one assigned strategy | 4–6, isolated |
 | `coinage:coinage-triage` | Keeps the best 10–15% of code-made names | 1 per batch of 300 |
 | `coinage:coinage-slop-judge` | Slop score and flags per name | 1 per batch |
@@ -66,6 +67,14 @@ $COINAGE status
 
 `status` prints the project folder. Agent inputs and outputs go in `<project>/inputs/`.
 
+If the user offered any words, roots or half-formed names in the interview, store them now. The user's own riffs are
+often the best material; in the first real project the winning name was the user's.
+
+```
+$COINAGE riff Rivetron Ghostlight --note "what they said"   # whole names: shortlisted, measured, used as seeds
+$COINAGE riff --root rivet --note "riveting + metal"         # roots: about 60 variants, all sent to the slop judge
+```
+
 ### 2. Baseline (predictability)
 
 Write a one-sentence product description with no clever framing. Start 3 `coinage-baseline` agents in parallel, each
@@ -80,13 +89,33 @@ $COINAGE baseline <inputs>/baseline-1.json <inputs>/baseline-2.json <inputs>/bas
 Start one `coinage-lexicographer` with the brief path (`<project>/inputs/brief.json`; write a copy there first) and
 `<inputs>/lexicon.json`. Then `$COINAGE lexicon <inputs>/lexicon.json`. This also builds the morphology bank.
 
+### 3b. Directions (the user steers before volume)
+
+Do not skip this. A brief that leans the wrong way wastes a whole round; a direction check costs the user two
+minutes. Start one `coinage-scout` with the brief, lexicon and baseline paths and `<inputs>/directions.json`, then:
+
+```
+$COINAGE directions import <inputs>/directions.json
+```
+
+Show the directions in chat as a short numbered list: label, the one-line idea, and the 3 sample names. Ask the user
+to pick 2–3, name any sample they like, and add a direction of their own if none fits. Then:
+
+```
+$COINAGE directions pick 2 5                           # replaces any earlier choice
+$COINAGE directions add "robot theatre: AI voices as a mechanical cast"   # user's own; chosen at once
+$COINAGE riff Tin Troupe                               # sample names the user liked
+$COINAGE brief > <inputs>/brief.json                   # generators read the chosen directions from here
+```
+
 ### 4. Generate
 
 Run both in the same message:
 - `$COINAGE generate` (code strategies, budget from config, filters automatically).
 - 5 `coinage-generator` agents, one each for `metaphor`, `collision`, `linguistic`, `phonetic`, `dictionary`, plus
-  `unconstrained` for deep scope. Give each the brief, lexicon and baseline paths, 50 names, and
-  `<inputs>/gen-r<round>-<strategy>.json`.
+  `unconstrained` for deep scope, and `evolve` when the user has offered riffs. Give each the brief, lexicon and
+  baseline paths, 50 names, and `<inputs>/gen-r<round>-<strategy>.json`. The brief carries the chosen directions
+  and the user's seeds; generators spread their names across the directions.
 
 Then `$COINAGE candidates <inputs>/gen-r<round>-*.json` (filters automatically).
 
@@ -160,6 +189,10 @@ $COINAGE feedback --text "favorite 12 40
 reject 7 too_literal: sounds like a feature"
 $COINAGE evolve
 ```
+
+Listen for riffs in feedback. "Rivet is a good root" or "I kinda like Rivetron" are the strongest signals the user
+gives. Store them with `riff` (and `riff --root`) before `evolve`, and favorite any whole name they coined. If the
+user's comments point to a new territory ("make it very robot-themed"), add it with `directions add`.
 
 Feedback often shows the brief was off, not just the names ("none of these feel like narration"). When it does,
 update the brief before evolving, then rewrite `<inputs>/brief.json` so agents read the new version:

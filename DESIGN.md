@@ -71,6 +71,10 @@ extensibility 10, emotion 10, visual 5. Configurable per project.
    the concrete answer to "would several models predictably generate this?"
 3. Lexicon: lexicographer agent writes a lexicon JSON across the brief's categories; `coinage lexicon import`.
 4. Morphology: `coinage morph` extracts syllable-aware fragments from the lexicon and merges the general bank.
+4b. Directions: the scout agent proposes 6–8 territories with 3 sample names each; the user picks 2–3 (or adds their
+   own) before any volume. Chosen directions and user riffs are written into the brief (`directions`, `seeds`), so
+   every generator sees them. Added after the first real project, where a brief that leaned the wrong way cost a
+   full round and the winning name came from the user's own riff.
 5. Generate: code strategies (recombination, weighted random, portmanteau, mutation, truncation, dictionary lift)
    produce thousands; generator agents add conceptual, collision, linguistic, phonetics-first and unconstrained
    names; `coinage candidates import`.

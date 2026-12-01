@@ -29,6 +29,7 @@ class Draft:
     parents: list[int] = field(default_factory=list)
     rationale: str = ""
     generator: str = "engine"
+    direction: str = ""
 
 
 def smooth_join(a: str, b: str, rng: random.Random) -> str:
@@ -234,9 +235,9 @@ def add_candidates(project: Project, drafts: list[Draft]) -> dict[str, int]:
         display = d.name.strip() if d.generator != "engine" else norm.capitalize()
         cur = project.conn.execute(
             "INSERT OR IGNORE INTO candidate (name, norm, phon_key, strategy, sources_json, parents_json, rationale,"
-            " round, generator, status, created_at) VALUES (?,?,?,?,?,?,?,?,?, 'new', ?)",
+            " round, generator, status, direction, created_at) VALUES (?,?,?,?,?,?,?,?,?, 'new', ?, ?)",
             (display, norm, phon_key(norm), d.strategy, json.dumps(d.sources), json.dumps(d.parents),
-             d.rationale, rnd, d.generator, now))
+             d.rationale, rnd, d.generator, d.direction, now))
         if cur.rowcount:
             added += 1
         else:

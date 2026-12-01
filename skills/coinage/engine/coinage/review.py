@@ -70,7 +70,7 @@ function row(c) {
   const crit = c.critique ? `<p><b>${esc(c.critique.verdict)}</b> ${esc(c.critique.strengths)}</p>
     <p>${esc(c.critique.weaknesses)}</p><p>${esc(c.critique.tradeoffs)}</p>` : "";
   return `<div class="row ${m.action || ""}" data-id="${c.id}">
-  <div><div class="name">${esc(c.name)}</div><div class="id">#${c.id} | round ${c.round} | ${esc(c.strategy)}</div></div>
+  <div><div class="name">${esc(c.name)}</div><div class="id">#${c.id} | round ${c.round} | ${esc(c.strategy)}${c.direction ? " | " + esc(c.direction) : ""}</div></div>
   <div><div class="chips">
    <span class="chip">creative <b class="${tone(c.creative, 70, 50)}">${c.creative ?? "–"}</b></span>
    <span class="chip">slop <b class="${tone(c.slop, 30, 55, true)}">${c.slop ?? "–"}</b></span>
@@ -135,7 +135,8 @@ def write(project: Project, out: Path | None = None, statuses: tuple[str, ...] =
     """Write review.html for the project and return its path."""
     board = rank.leaderboard(project, statuses, current_round=current_round)
     keep = ("id", "name", "strategy", "round", "status", "creative", "slop", "preference", "availability",
-            "collision", "rationale", "sources", "slop_flags", "domains", "critique", "sort_key", "convergence")
+            "collision", "rationale", "sources", "slop_flags", "domains", "critique", "sort_key", "convergence",
+            "direction")
     data = [{k: r.get(k) for k in keep} for r in board]
     for d in data:
         d["domains"] = [{k: x[k] for k in ("domain", "status")} for x in d["domains"]]

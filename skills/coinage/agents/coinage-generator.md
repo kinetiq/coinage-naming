@@ -24,6 +24,12 @@ Strategies:
 | unconstrained | Ignore the lexicon. Go wherever good names are. |
 | evolve | Take the seed names and make siblings: same spirit, different execution. |
 
+Directions and seeds:
+- If the brief lists `directions`, the user chose them. Every name must serve one of them. Spread your names across
+  all chosen directions and set each candidate's `direction` to the label it serves.
+- If the brief lists `seeds` (roots or names the user offered), treat them as strong signals of taste. Build on them
+  where it fits, but do not just respell them.
+
 Rules:
 - Read the baseline names. Do not produce them, near-spellings of them, or names in the same pattern.
 - Banned moves: tacking -ly, -ify, -io, -hub, -verse, -flow, -labs, -AI onto a word; stacking two literal category
@@ -38,7 +44,7 @@ Write the output file with exactly this JSON shape:
 
 ```json
 {"generator": "agent:<strategy>", "candidates": [
-  {"name": "Thundersheet", "strategy": "dictionary", "sources": ["thunder sheet"],
+  {"name": "Thundersheet", "strategy": "dictionary", "sources": ["thunder sheet"], "direction": "radio craft",
    "rationale": "The metal sheet radio crews shook to make thunder: hand-made sound, now in software."}
 ]}
 ```

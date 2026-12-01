@@ -95,6 +95,26 @@ CREATE TABLE IF NOT EXISTS feedback (
     round INTEGER NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS direction (
+    id INTEGER PRIMARY KEY,
+    label TEXT NOT NULL UNIQUE,        -- short handle, e.g. "robot theatre"
+    idea TEXT NOT NULL,                -- one sentence: what names in this direction do
+    samples_json TEXT DEFAULT '[]',    -- example names shown to the user
+    fit TEXT DEFAULT '',               -- why it suits the brief
+    risk TEXT DEFAULT '',              -- what could go wrong
+    source TEXT NOT NULL,              -- scout / user
+    status TEXT NOT NULL DEFAULT 'proposed',  -- proposed / chosen / dropped
+    round INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS riff (
+    id INTEGER PRIMARY KEY,
+    text TEXT NOT NULL UNIQUE,         -- a root ("rivet") or a whole name the user offered ("Rivetron")
+    kind TEXT NOT NULL,                -- root / name
+    note TEXT DEFAULT '',
+    round INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sighting (
     candidate_id INTEGER NOT NULL REFERENCES candidate(id),
     generator TEXT NOT NULL,           -- every independent generator that produced this name
@@ -186,6 +206,10 @@ class Project:
         self.conn.execute("UPDATE project SET config_json = ?", (json.dumps(config),))
         self.conn.commit()
 
+    def set_brief(self, brief: dict) -> None:
+        self.conn.execute("UPDATE project SET brief_json = ?", (json.dumps(brief),))
+        self.conn.commit()
+
     @property
     def round(self) -> int:
         return self.conn.execute("SELECT round FROM project").fetchone()[0]
@@ -211,12 +235,28 @@ def connect(path: Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     try:
         from . import domains
         domains.ensure_schema(conn)
     except ImportError:
         pass
     return conn
+
+
+MIGRATIONS = [
+    # (table, column, definition) added after the first release; older databases get them on open.
+    ("candidate", "slop_flags", "TEXT DEFAULT ''"),
+    ("candidate", "direction", "TEXT DEFAULT ''"),
+]
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, column, definition in MIGRATIONS:
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    conn.commit()
 
 
 def create_project(name: str, brief: dict, config: dict | None = None) -> Project:

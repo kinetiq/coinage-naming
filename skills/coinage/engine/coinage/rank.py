@@ -88,7 +88,7 @@ def leaderboard(project: Project, statuses: tuple[str, ...] = ("scored", "shortl
     weights, rules = config["weights"], config["domains"]
     marks = ",".join("?" * len(statuses))
     cands = [dict(r) for r in project.rows(
-        f"SELECT id, name, norm, strategy, sources_json, rationale, status, slop_flags, round, generator "
+        f"SELECT id, name, norm, strategy, sources_json, rationale, status, slop_flags, round, generator, direction "
         f"FROM candidate WHERE status IN ({marks})", statuses)]
     if current_round:
         cands = [c for c in cands if c["round"] == project.round or c["status"] in ("favorite", "shortlisted")]

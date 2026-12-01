@@ -288,6 +288,17 @@ class ReviewAndCliTests(TempHome):
         self.run_cli("init", "--brief", str(tmp / "brief.json"))
         self.run_cli("baseline", str(tmp / "base.json"))
         self.run_cli("lexicon", str(tmp / "lex.json"))
+        self.assertIn("coinage-scout", self.run_cli("status"))
+        (tmp / "dirs.json").write_text(json.dumps({"directions": [
+            {"label": "robot theatre", "idea": "AI voices as a mechanical cast",
+             "samples": [{"name": "Tin Troupe", "why": "a troupe of tin actors"}, "Clockwork Company"]},
+            {"label": "rapt listening", "idea": "the hush of an audience", "samples": ["Pindrop"]},
+            {"label": "folk telling", "idea": "porch storytelling", "samples": ["Frontporch"]}]}))
+        self.assertIn("3 new, 4 sample names", self.run_cli("directions", "import", str(tmp / "dirs.json")))
+        self.assertIn("pick 2-3 directions", self.run_cli("status"))
+        self.assertIn("chosen: robot theatre, rapt listening", self.run_cli("directions", "pick", "1", "rapt listening"))
+        brief = store.open_project().brief()
+        self.assertEqual([d["label"] for d in brief["directions"]], ["robot theatre", "rapt listening"])
         self.assertIn("generated", self.run_cli("generate", "-n", "300"))
         self.assertIn("imported: 1 new", self.run_cli("candidates", str(tmp / "gen.json")))
         self.assertIn("next: 'batch export --stage triage'", self.run_cli("status"))
@@ -369,3 +380,60 @@ class FavoritesGetMeasuredTests(TempHome):
         self.assertEqual(row["status"], "favorite")
         board = {r["name"]: r for r in rank.leaderboard(project)}
         self.assertEqual(board["Rivetron"]["creative"], 80.0)
+
+
+class DirectionsAndRiffsTests(TempHome):
+    def test_scout_samples_become_measured_candidates_with_direction(self):
+        project = self.make_project()
+        from coinage import directions as dirs
+        dirs.import_directions(project, {"directions": [
+            {"label": "robot theatre", "idea": "mechanical cast", "samples": ["Tin Troupe", "Rivetron"]}]})
+        rows = {r["name"]: dict(r) for r in project.rows("SELECT name, direction, generator FROM candidate")}
+        self.assertEqual(rows["Rivetron"]["direction"], "robot theatre")
+        self.assertEqual(rows["Rivetron"]["generator"], "agent:scout")
+
+    def test_pick_replaces_previous_choice_and_add_is_chosen(self):
+        project = self.make_project()
+        from coinage import directions as dirs
+        dirs.import_directions(project, [{"label": "a", "idea": "x"}, {"label": "b", "idea": "y"},
+                                         {"label": "c", "idea": "z"}])
+        dirs.pick(project, ["a", "b"])
+        dirs.pick(project, ["c"])
+        self.assertEqual([d["label"] for d in dirs.list_directions(project, "chosen")], ["c"])
+        dirs.add_direction(project, "my own", "user idea")
+        self.assertEqual({d["label"] for d in project.brief()["directions"]}, {"c", "my own"})
+        with self.assertRaises(ValueError):
+            dirs.pick(project, ["nope"])
+
+    def test_root_riff_builds_rivetron_style_variants_that_skip_triage(self):
+        project = self.make_project()
+        from coinage import directions as dirs
+        stats = dirs.add_riffs(project, ["rivet"], "root", "likes riveting + metal")
+        self.assertGreater(stats["new_candidates"], 20)
+        names = {r["norm"] for r in project.rows("SELECT norm FROM candidate WHERE strategy = 'riff'")}
+        self.assertIn("rivetron", names)
+        filters.run(project)
+        slop_pool = {r["norm"] for r in batches.select(project, "slop", 500)}
+        self.assertIn("rivetron", slop_pool)
+        self.assertEqual(project.brief()["seeds"]["roots"], ["rivet"])
+
+    def test_name_riff_is_shortlisted_and_seeds_evolution(self):
+        project = self.make_project()
+        from coinage import directions as dirs
+        dirs.add_riffs(project, ["Rivetron"], "name", "my coinage")
+        row = project.conn.execute("SELECT status, generator FROM candidate WHERE norm = 'rivetron'").fetchone()
+        self.assertEqual((row["status"], row["generator"]), ("shortlisted", "user"))
+        self.assertIn("Rivetron", [s["name"] for s in evo.seeds(project)])
+
+    def test_old_database_gets_new_columns(self):
+        import sqlite3
+        path = Path(self.tmp.name) / "old.db"
+        conn = sqlite3.connect(path)
+        conn.execute("CREATE TABLE candidate (id INTEGER PRIMARY KEY, name TEXT, norm TEXT UNIQUE, phon_key TEXT, "
+                     "strategy TEXT, round INTEGER, generator TEXT, status TEXT, created_at TEXT)")
+        conn.commit()
+        conn.close()
+        conn = store.connect(path)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(candidate)")}
+        self.assertTrue({"direction", "slop_flags"} <= cols)
+        conn.close()

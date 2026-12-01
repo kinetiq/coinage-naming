@@ -11,6 +11,9 @@ Always settle:
 3. Domain rule: exact .com required / exact on any approved TLD / exact preferred / modifiers OK / domain hacks OK /
    domains don't matter. Default: modifiers OK.
 
+Always ask, in one plain line: "Any words, roots or names you already like, even half-formed?" Store the answers with
+`riff` (names) and `riff --root` (roots). Users often have the best material and don't offer it unless asked.
+
 Ask when unclear:
 - Names they like or dislike, and why.
 - Words, ideas or styles to avoid.

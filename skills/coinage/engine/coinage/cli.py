@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from . import batches, filters, morphology, rank, review, store
+from . import directions as dirs
 from . import evolve as evo
 from . import generate as gen
 from .phonetics import normalize
@@ -134,7 +135,8 @@ def cmd_candidates(args) -> int:
         generator = data.get("generator", "agent") if isinstance(data, dict) else "agent"
         drafts = [gen.Draft(name=i["name"], strategy=i.get("strategy", "agent"), sources=i.get("sources", []),
                             parents=i.get("parents", []), rationale=i.get("rationale", ""),
-                            generator=i.get("generator", generator)) for i in items]
+                            generator=i.get("generator", generator), direction=i.get("direction", ""))
+                  for i in items]
         stats = gen.add_candidates(project, drafts)
         total["added"] += stats["added"]
         total["duplicates"] += stats["duplicates"]
@@ -148,6 +150,39 @@ def _maybe_filter(project: store.Project, args) -> int:
     counts = filters.run(project)
     print("filter: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
     return 0
+
+
+def cmd_directions(args) -> int:
+    project = _project(args)
+    if args.action == "import":
+        stats = dirs.import_directions(project, _load_json(args.items[0]))
+        print(f"directions: {stats['directions']} new, {stats['samples']} sample names "
+              f"({stats['new_candidates']} new candidates)")
+        _maybe_filter(project, args)
+    elif args.action == "pick":
+        print("chosen: " + ", ".join(dirs.pick(project, args.items)))
+    elif args.action == "add":
+        label, _, idea = " ".join(args.items).partition(":")
+        dirs.add_direction(project, label, idea or label)
+        print(f"added and chose '{label.strip()}'")
+    rows = dirs.list_directions(project)
+    if args.json:
+        print(json.dumps(rows, indent=1))
+        return 0
+    for d in rows:
+        samples = ", ".join(s["name"] if isinstance(s, dict) else s for s in d["samples"])
+        print(f"{d['id']:>3} [{d['status']:8}] {d['label']}: {d['idea']}")
+        if samples:
+            print(f"      e.g. {samples}")
+    return 0
+
+
+def cmd_riff(args) -> int:
+    project = _project(args)
+    stats = dirs.add_riffs(project, args.items, "root" if args.root else "name", args.note or "")
+    kind = "root(s)" if args.root else "name(s)"
+    print(f"riff: {stats['riffs']} {kind}, {stats['new_candidates']} new candidates")
+    return _maybe_filter(project, args) if args.root else 0
 
 
 def cmd_filter(args) -> int:
@@ -337,6 +372,12 @@ def next_step(project: store.Project, counts: dict, lex: int, base: int, pend: l
         return "run 3 coinage-baseline agents, then 'baseline import'"
     if not lex:
         return "run the coinage-lexicographer agent, then 'lexicon import'"
+    n_dirs, n_chosen = project.conn.execute(
+        "SELECT COUNT(*), SUM(status = 'chosen') FROM direction").fetchone()
+    if not n_dirs:
+        return "run the coinage-scout agent, then 'directions import' and show the directions to the user"
+    if not n_chosen:
+        return "ask the user to pick 2-3 directions, then 'directions pick <ids>'"
     total = sum(counts.values())
     if total == 0:
         return "'generate', and run coinage-generator agents, then 'candidates import'"
@@ -436,6 +477,18 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--set", action="append", metavar="KEY=JSON")
     s.add_argument("--file")
     s.set_defaults(fn=cmd_brief)
+
+    s = sub.add_parser("directions", help="naming directions: import scout output, show, pick, or add your own")
+    s.add_argument("action", choices=("show", "import", "pick", "add"))
+    s.add_argument("items", nargs="*", help="import: file | pick: ids or labels | add: 'label: idea'")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_directions)
+
+    s = sub.add_parser("riff", help="add names or roots the user offered; roots spawn variants")
+    s.add_argument("items", nargs="+")
+    s.add_argument("--root", action="store_true", help="treat items as roots to build on, not finished names")
+    s.add_argument("--note", help="what the user said about them")
+    s.set_defaults(fn=cmd_riff)
 
     s = sub.add_parser("lexicon", help="import a lexicon JSON and rebuild fragments")
     s.add_argument("file")
