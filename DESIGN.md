@@ -86,7 +86,7 @@ extensibility 10, emotion 10, visual 5. Configurable per project.
    always judged. Then `batch export --stage slop`, slop judge agents return scores, `batch import`. Cutoff 65
    (judge 7+ is cut; 5–6 is penalized in ranking). `regate --cutoff` re-applies a new cutoff from stored scores.
 8. Score: blinded batches (names only, shuffled, no strategy) to scorer agents; weighted totals in code.
-9. Domains (code): RDAP, WHOIS, DNS, HTTP probe on the top N, per domain rules. Order is configurable: strict
+9. Domains (code): RDAP, WHOIS, DNS fingerprint on the top N, per domain rules. Order is configurable: strict
    exact-.com projects check domains before scoring.
 10. Screen, then research. `screen` (code, free) checks the top 40 against Apple's public App Store search and the
     exact .com status; the screener agent (Haiku, batches of 10) runs one or two web searches per name. Names
@@ -109,14 +109,14 @@ STATUSES = ("likely_available", "registered_active", "registered_parked", "for_s
 @dataclass
 class DomainResult:
     domain: str; status: str; confidence: str  # high / medium / low
-    method: str          # rdap / whois / dns / http, the decisive one
+    method: str          # rdap / whois / dns, the decisive one (old cached rows may say http)
     evidence: str        # short human-readable note
     checked_at: str      # UTC ISO
     details: dict        # raw-ish observations per method
 
 def ensure_schema(conn: sqlite3.Connection) -> None
 def check_domains(domains: list[str], conn: sqlite3.Connection | None = None, *, workers: int = 8,
-                  max_age_hours: float = 72, http_probe: bool = True) -> list[DomainResult]
+                  max_age_hours: float = 72, fingerprint: bool = True) -> list[DomainResult]
 def domain_variants(name: str, rules: dict) -> list[tuple[str, str]]   # (domain, kind) kind: exact/prefix/suffix/hack
 def availability_score(results: list[DomainResult], rules: dict) -> int | None
 ```

@@ -204,6 +204,35 @@ class DnsTests(unittest.TestCase):
         self.assertEqual(dnsquery.parse_response(self.response(0, []), 8).outcome, "error")
         self.assertEqual(dnsquery.parse_response(b"\x00", None).outcome, "error")
 
+    def a_response(self, addresses: list[str], cname: bool = False) -> bytes:
+        question = dnsquery.encode_name("example.com") + struct.pack(">HH", 1, 1)
+        answers = b""
+        if cname:
+            target = dnsquery.encode_name("edge.example.net")
+            answers += b"\xc0\x0c" + struct.pack(">HHIH", 5, 1, 300, len(target)) + target
+        for address in addresses:
+            answers += b"\xc0\x0c" + struct.pack(">HHIH", 1, 1, 300, 4) + bytes(int(x) for x in address.split("."))
+        count = len(addresses) + (1 if cname else 0)
+        return struct.pack(">HHHHHH", 7, 0x8180, 1, count, 0, 0) + question + answers
+
+    def test_parse_a_records(self):
+        answer = dnsquery.parse_response(self.a_response(["207.207.210.23", "1.2.3.4"], cname=True), 7,
+                                         dnsquery.TYPE_A)
+        self.assertEqual((answer.outcome, answer.addresses), ("resolved", ["207.207.210.23", "1.2.3.4"]))
+        self.assertEqual(dnsquery.parse_response(self.a_response([]), 7, dnsquery.TYPE_A).outcome, "empty")
+        cut = self.a_response(["1.2.3.4"])[:-2]
+        self.assertEqual(dnsquery.parse_response(cut, 7, dnsquery.TYPE_A).outcome, "error")
+
+    def test_query_a_sends_type_a(self):
+        sock = mock.MagicMock()
+        sock.__enter__.return_value = sock
+        sock.recvfrom.return_value = (self.a_response(["1.2.3.4"]), ("1.1.1.1", 53))
+        with mock.patch("socket.socket", return_value=sock), mock.patch("random.randint", return_value=7):
+            answer = dnsquery.query_a("example.com")
+        self.assertEqual(answer.addresses, ["1.2.3.4"])
+        self.assertTrue(sock.sendto.call_args[0][0].endswith(b"\x00\x01\x00\x01"))
+        self.assertEqual(sock.sendto.call_args[0][1], ("1.1.1.1", 53))
+
     def test_query_falls_back_to_second_resolver(self):
         good = self.response(3, [])
         sock = mock.MagicMock()
@@ -214,30 +243,52 @@ class DnsTests(unittest.TestCase):
         self.assertEqual((answer.outcome, answer.resolver), ("nxdomain", "8.8.8.8"))
 
 
-class HttpProbeTests(unittest.TestCase):
-    def test_classify_markers(self):
-        self.assertEqual(domains.classify_page(b"Buy this domain at Sedo.com", "", 200)["outcome"], "for_sale")
-        self.assertEqual(domains.classify_page(b"x", "https://www.dan.com/buy-domain/x.com", 200)["outcome"],
-                         "for_sale")
-        self.assertEqual(domains.classify_page(b"<script src=//bodis.com/p.js>", "", 200)["outcome"], "parked")
-        godaddy_stub = b'<script>window.onload=function(){window.location.href="/lander"}</script>'
-        self.assertEqual(domains.classify_page(godaddy_stub, "", 200)["outcome"], "parked")
-        self.assertEqual(domains.classify_page(b"<h1>Welcome to nginx!</h1>" * 40, "", 200)["outcome"],
-                         "placeholder")
-        content = b"<html><title>Jordan.com shop</title>" + b"<p>real words here</p>" * 40
-        self.assertEqual(domains.classify_page(content, "", 200)["outcome"], "active")
-        self.assertEqual(domains.classify_page(b"", "", 200)["outcome"], "placeholder")
+class FingerprintTests(unittest.TestCase):
+    def test_sale_nameservers(self):
+        self.assertEqual(domains.classify_dns(["ns1.afternic.com"], ["13.248.169.48"])["outcome"], "for_sale")
+        self.assertEqual(domains.classify_dns(["NS2.NameBrightDNS.com."], [])["outcome"], "for_sale")
+        self.assertIn("Atom", domains.classify_dns(["ns1.atom.com"], ["9.9.9.9"])["marker"])
 
-    def test_probe_falls_back_to_http(self):
-        replies = [HttpReply(None, error="SSLError"), HttpReply(200, b"parkingcrew", "http://x.com/")]
-        with mock.patch.object(domains, "http_get", side_effect=replies) as get:
-            obs = domains.http_probe("x.com")
-        self.assertEqual(obs["outcome"], "parked")
-        self.assertEqual(get.call_args_list[1][0][0], "http://x.com/")
+    def test_zone_match_needs_a_label_boundary(self):
+        self.assertEqual(domains.classify_dns(["ns1.notafternic.com"], [])["outcome"], "none")
 
-    def test_probe_all_failed(self):
-        with mock.patch.object(domains, "http_get", return_value=HttpReply(None, error="timeout")):
-            self.assertEqual(domains.http_probe("x.com")["outcome"], "error")
+    def test_sale_hosts_beat_parking_nameservers(self):
+        self.assertEqual(domains.classify_dns(["ns1.bodis.com"], ["13.223.25.84"])["outcome"], "for_sale")
+
+    def test_parking_nameservers_and_hosts(self):
+        self.assertEqual(domains.classify_dns(["ns1.sedoparking.com"], [])["outcome"], "parked")
+        godaddy = domains.classify_dns(["ns07.domaincontrol.com"], ["76.223.54.146", "13.248.169.48"])
+        self.assertEqual((godaddy["outcome"], godaddy["marker"]), ("parked", "GoDaddy parking (76.223.54.146)"))
+        self.assertEqual(domains.classify_dns(["dns1.registrar-servers.com"], ["162.255.119.226"])["outcome"],
+                         "parked")
+        self.assertEqual(domains.classify_dns(["curitiba.ns.porkbun.com"], ["207.207.210.229"])["outcome"],
+                         "parked")
+
+    def test_prefix_keys_only_match_their_prefix(self):
+        self.assertEqual(domains.classify_dns([], ["162.255.1.1"])["outcome"], "active")
+        self.assertEqual(domains.classify_dns([], ["13.248.169.49"])["outcome"], "active")
+
+    def test_active_and_none(self):
+        self.assertEqual(domains.classify_dns(["ns1.cloudflare.com"], ["76.76.21.21"])["outcome"], "active")
+        self.assertEqual(domains.classify_dns(["ns1.cloudflare.com"], [])["outcome"], "none")
+
+    def test_lookup_uses_public_resolver_answer(self):
+        answer = dnsquery.DnsAnswer("resolved", addresses=["207.207.210.229"])
+        with mock.patch.object(dnsquery, "query_a", return_value=answer) as query:
+            obs = domains.fingerprint_lookup("hearthside.app", ["curitiba.ns.porkbun.com"])
+        query.assert_called_once()
+        self.assertEqual((obs["outcome"], obs["addresses"]), ("parked", ["207.207.210.229"]))
+
+    def test_lookup_error(self):
+        with mock.patch.object(dnsquery, "query_a", return_value=dnsquery.DnsAnswer("error", error="timeout")):
+            self.assertEqual(domains.fingerprint_lookup("x.com", [])["outcome"], "error")
+
+    def test_engine_never_fetches_a_candidate_page(self):
+        answer = dnsquery.DnsAnswer("resolved", addresses=["1.2.3.4"])
+        with mock.patch.object(dnsquery, "query_a", return_value=answer), \
+                mock.patch.object(domains, "http_get") as get:
+            domains.fingerprint_lookup("x.com", ["ns1.x.net"])
+        get.assert_not_called()
 
 
 class DecideTests(unittest.TestCase):
@@ -288,10 +339,14 @@ class DecideTests(unittest.TestCase):
 
     def test_refine_registered(self):
         base = ("registered", "high", "rdap", "e")
-        self.assertEqual(domains.refine_registered(*base, {"outcome": "for_sale", "marker": "m"})[0], "for_sale")
+        self.assertEqual(domains.refine_registered(*base, {"outcome": "for_sale", "marker": "m"})[:3],
+                         ("for_sale", "medium", "dns"))
         self.assertEqual(domains.refine_registered(*base, {"outcome": "parked", "marker": "m"})[0],
                          "registered_parked")
-        self.assertEqual(domains.refine_registered(*base, {"outcome": "active"})[:2], ("registered_active", "high"))
+        active = domains.refine_registered(*base, {"outcome": "active", "addresses": ["1.2.3.4"]})
+        self.assertEqual(active[:3], ("registered_active", "low", "rdap"))
+        self.assertIn("1.2.3.4", active[3])
+        self.assertEqual(domains.refine_registered(*base, {"outcome": "none"})[:2], ("registered", "high"))
         self.assertEqual(domains.refine_registered(*base, {"outcome": "error"})[0], "registered")
 
 
@@ -305,7 +360,8 @@ class CheckDomainsTests(unittest.TestCase):
             mock.patch.object(domains, "rdap_lookup", side_effect=self.fake_rdap),
             mock.patch.object(domains, "whois_server", return_value="whois.nic.io"),
             mock.patch.object(domains, "whois_lookup", side_effect=self.fake_whois),
-            mock.patch.object(domains, "http_probe", return_value={"outcome": "active"}),
+            mock.patch.object(domains, "fingerprint_lookup", return_value={"outcome": "active",
+                                                                           "addresses": ["1.2.3.4"]}),
         ]
         self.mocks = [p.start() for p in self.patches]
 
@@ -355,8 +411,8 @@ class CheckDomainsTests(unittest.TestCase):
         row = self.conn.execute("SELECT details_json FROM domain_check WHERE domain = 'free.com'").fetchone()
         self.assertIn("rdap", json.loads(row[0]))
 
-    def test_http_probe_disabled(self):
-        out = domains.check_domains(["taken.com"], None, http_probe=False)
+    def test_fingerprint_disabled(self):
+        out = domains.check_domains(["taken.com"], None, fingerprint=False)
         self.assertEqual(out[0].status, "registered")
         self.mocks[5].assert_not_called()
 
@@ -487,7 +543,7 @@ class CliTests(unittest.TestCase):
     def test_main_prints_table(self):
         rows = [DomainResult("x.com", "likely_available", "high", "rdap", "RDAP 404", "t", {})]
         with mock.patch.object(domains, "check_domains", return_value=rows), redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(domains.main(["x.com", "--no-http"]), 0)
+            self.assertEqual(domains.main(["x.com", "--no-fingerprint"]), 0)
         self.assertIn("likely_available", out.getvalue())
         self.assertIn("RDAP 404", out.getvalue())
 

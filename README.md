@@ -18,8 +18,9 @@ checked against the actual registries. Each round learns from what you liked and
 - **Runs an anti-slop gate.** A dedicated judge flags formula names: startup suffixes, fake Latin, forced blends,
   literal category words.
 - **Scores blind.** The scorer sees only the brief, the rubric and the names. Weighted totals are computed in code.
-- **Checks real domains** with RDAP, WHOIS, DNS and an HTTP probe. Results distinguish likely available,
-  registered and active, parked, and for sale. A failed lookup is reported as unknown, never as available.
+- **Checks real domains** with RDAP, WHOIS and DNS. Results distinguish likely available, registered and active,
+  parked, and for sale. A failed lookup is reported as unknown, never as available. Coinage never connects to a
+  candidate domain's own servers, so antivirus does not flag parked domains on bad shared hosts.
 - **Screens for collisions early.** A free App Store check and a fast screener drop taken names right after
   scoring. Full research, with source links, then covers the survivors.
 - **Learns from you.** Favorite, shortlist or reject names (with a reason). The next round mutates and recombines

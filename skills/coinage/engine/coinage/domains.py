@@ -1,8 +1,12 @@
-"""Domain availability engine: RDAP, WHOIS, DNS and an HTTP probe combined into one verdict per domain.
+"""Domain availability engine: RDAP, WHOIS and DNS combined into one verdict per domain.
 
 The ladder per domain: DNS NS lookup (registered evidence only), registry RDAP, WHOIS when RDAP is missing or
-inconclusive, then an optional HTTP probe on registered domains to tell active sites from parked or for-sale pages.
-Timeouts and unparsable replies are `unknown`, never available. No DNS on its own never proves availability.
+inconclusive, then an optional DNS fingerprint on registered domains to tell active sites from parked or for-sale
+ones. Timeouts and unparsable replies are `unknown`, never available. No DNS on its own never proves availability.
+
+The engine never connects to a candidate domain's own servers. An earlier HTTP probe fetched each registered
+domain's page, and endpoint antivirus flagged one shared parking IP as a botnet server. The fingerprint reads the
+nameservers and A records from public resolvers instead.
 
 Some ideas and the WHOIS server notes come from Thingsmith's scripts/check_domains.py (MIT licence,
 github.com/samshennan/thingsmith). Its parser marked Verisign .com no-match replies "contradictory" because the
@@ -84,12 +88,11 @@ RELIABLE_404_HOSTS = frozenset({
 
 WHOIS_EXTRAS = {"co": "whois.registry.co"}  # whois.nic.co does not resolve (noted by Thingsmith)
 
-TIMEOUTS = {"rdap": 12.0, "whois": 12.0, "dns": 3.0, "http": 6.0, "bootstrap": 30.0}
+TIMEOUTS = {"rdap": 12.0, "whois": 12.0, "dns": 3.0, "bootstrap": 30.0}
 MAX_RETRIES = 2
 HOST_RATE_PER_SECOND = 5.0
 RDAP_MAX_BYTES = 512_000
 WHOIS_MAX_BYTES = 64_000
-HTTP_MAX_BYTES = 64_000
 WHOIS_HEAD_LINES = 12
 
 # WHOIS reply patterns, matched per line on lowercased text.
@@ -116,27 +119,43 @@ WHOIS_STRONG = re.compile(
 WHOIS_STATUS_CONNECT = re.compile(r"^[ \t]*status:[ \t]*(?:connect|active|registered|ok)\b", re.M | re.I)
 WHOIS_DOMAIN_FIELD = re.compile(r"^[ \t]*domain(?: name)?[ \t]*:[ \t]*(?:\r?\n[ \t]+)?(\S+)", re.M | re.I)
 
-# HTTP probe markers.
-FOR_SALE_MARKERS = [re.compile(p) for p in (
-    r"\bsedo\.com\b", r"\bdan\.com\b", r"\bafternic\b", r"\bhugedomains\b", r"auctions\.godaddy",
-    r"godaddy\.com/domain-?auctions", r"this domain (name )?(is|may be) for sale", r"buy this domain",
-    r"domain is for sale", r"make an offer on this domain", r"\bundeveloped\.com\b", r"\bbrandbucket\b",
-    r"\batom\.com/name\b", r"\bsquadhelp\b",
-)]
-PARKED_MARKERS = [re.compile(p) for p in (
-    r"\bparkingcrew\b", r"\bbodis\b", r"\bsedoparking\b", r"\bparklogic\b", r"domain parking",
-    r"this domain (is|has been) parked", r"parked free", r"\bparked domain\b", r"\babove\.com\b",
-    r"\bdomaincontrol\.com/park", r"\bskenzo\b", r"\btrafficz\b",
-    r"parking-lander", r"location\.href\s*=\s*[\"']/lander[\"']", r"lander_system",  # GoDaddy parking lander
-)]
-PLACEHOLDER_MARKERS = [re.compile(p) for p in (
-    r"welcome to nginx", r"apache2? (ubuntu |debian )?default page", r"iis windows server", r"coming soon",
-    r"under construction", r"<title>index of /", r"future home of", r"website is under construction",
-    # Hosting-company holding pages for dormant or suspended sites (seen live on a Swiss host).
-    r"site (is )?temporarily (closed|unavailable)", r"account (has been )?suspended", r"this site has been suspended",
-    r"please contact the webmaster", r"website (is )?(closed|offline|expired)",
-)]
-ACTIVE_MIN_BYTES = 512
+# DNS fingerprints for registered domains. Checked against 790 registered domains from a live project
+# (2026-12-02), where the old HTTP probe had read each page. Nameserver zones match the zone or any host under it.
+# An IP key ending in "." matches that prefix; any other key matches the exact address.
+SALE_NAMESERVERS = {
+    "afternic.com": "Afternic listing",        # 87 of 87 showed a GoDaddy sale lander
+    "dan.com": "Dan.com listing",
+    "namefind.com": "GoDaddy NameFind listing",
+    "namebrightdns.com": "HugeDomains listing",  # 22 of 25 showed a sale page
+    "atom.com": "Atom listing",                # the HTTP probe called these active: the page is a sale page
+    "squadhelp.com": "Atom listing",
+}
+PARKING_NAMESERVERS = {
+    "sedoparking.com": "Sedo parking",
+    "bodis.com": "Bodis parking",
+    "parkingcrew.net": "ParkingCrew parking",
+    "above.com": "Above parking",
+    "parity.domains": "Parity parking",
+}
+SALE_HOSTS = {
+    "13.223.25.84": "HugeDomains sale page",
+    "54.243.117.197": "HugeDomains sale page",
+    "52.20.84.62": "Atom sale page",
+}
+PARKING_HOSTS = {
+    # GoDaddy parking lander. These four addresses served only parked pages (132 domains).
+    "13.248.169.48": "GoDaddy parking",
+    "76.223.54.146": "GoDaddy parking",
+    "15.197.148.33": "GoDaddy parking",
+    "3.33.130.190": "GoDaddy parking",
+    # Namecheap parking and URL forwarding.
+    "162.255.119.": "Namecheap parking",
+    "192.64.119.": "Namecheap parking",
+    "104.219.250.37": "parking page host",
+    "203.161.32.252": "parking page host",
+    # Porkbun default landing pages: placeholder or for-sale pages. One of these shared IPs set off a botnet alert.
+    "207.207.210.": "Porkbun parking",
+}
 
 # Availability scoring, easy to tune. Points for a likely_available domain by kind, per rules mode.
 SCORE_TABLE: dict[str, dict[str, int]] = {
@@ -524,7 +543,7 @@ def _head_lines(text: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# DNS and HTTP
+# DNS
 
 def dns_lookup(domain: str) -> dict:
     """NS lookup through public resolvers: delegated / nxdomain / empty / error."""
@@ -533,32 +552,44 @@ def dns_lookup(domain: str) -> dict:
             "note": answer.error}
 
 
-def http_probe(domain: str) -> dict:
-    """GET https then http; classify the page as for_sale / parked / active / placeholder, or error."""
-    last: dict = {"outcome": "error", "note": "no response"}
-    for scheme in ("https", "http"):
-        reply = http_get(f"{scheme}://{domain}/", TIMEOUTS["http"], HTTP_MAX_BYTES,
-                         {"Accept": "text/html,*/*;q=0.8"})
-        if reply.status is None or reply.status >= 500:
-            last = {"outcome": "error", "url": f"{scheme}://{domain}/", "code": reply.status,
-                    "note": reply.error or f"HTTP {reply.status}"}
-            continue
-        return {"url": reply.final_url or f"{scheme}://{domain}/", "code": reply.status,
-                **classify_page(reply.body, reply.final_url, reply.status)}
-    return last
+def fingerprint_lookup(domain: str, nameservers: list[str]) -> dict:
+    """A lookup through public resolvers, then classify the domain from its nameservers and addresses."""
+    answer = dnsquery.query_a(domain, timeout=TIMEOUTS["dns"])
+    if answer.outcome == "error":
+        return {"outcome": "error", "note": answer.error or "A lookup failed"}
+    return {"addresses": answer.addresses[:4], **classify_dns(nameservers, answer.addresses)}
 
 
-def classify_page(body: bytes, final_url: str, status: int) -> dict:
-    """Classify a fetched page by sale and parking markers, then by whether it has real content."""
-    text = body.decode("utf-8", "replace").lower()
-    haystack = f"{final_url.lower()}\n{text}"
-    for outcome, patterns in (("for_sale", FOR_SALE_MARKERS), ("parked", PARKED_MARKERS)):
-        hit = next((m for m in (p.search(haystack) for p in patterns) if m), None)
-        if hit:
-            return {"outcome": outcome, "marker": hit.group(0)[:60]}
-    if status < 500 and len(body) >= ACTIVE_MIN_BYTES and not _has_marker(text, PLACEHOLDER_MARKERS):
-        return {"outcome": "active", "bytes": len(body)}
-    return {"outcome": "placeholder", "bytes": len(body)}
+def classify_dns(nameservers: list[str], addresses: list[str]) -> dict:
+    """for_sale / parked from known sale and parking services, else active when it resolves, else none.
+
+    Sale beats parking: a sale listing on a parking host is still for sale.
+    """
+    checks = (("for_sale", _zone_match(nameservers, SALE_NAMESERVERS)),
+              ("for_sale", _host_match(addresses, SALE_HOSTS)),
+              ("parked", _zone_match(nameservers, PARKING_NAMESERVERS)),
+              ("parked", _host_match(addresses, PARKING_HOSTS)))
+    for outcome, marker in checks:
+        if marker:
+            return {"outcome": outcome, "marker": marker}
+    return {"outcome": "active" if addresses else "none"}
+
+
+def _zone_match(nameservers: list[str], table: dict[str, str]) -> str | None:
+    for ns in nameservers:
+        host = ns.lower().rstrip(".")
+        for zone, label in table.items():
+            if host == zone or host.endswith("." + zone):
+                return f"{label} (NS {host})"
+    return None
+
+
+def _host_match(addresses: list[str], table: dict[str, str]) -> str | None:
+    for address in addresses:
+        for key, label in table.items():
+            if address == key or (key.endswith(".") and address.startswith(key)):
+                return f"{label} ({address})"
+    return None
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -614,22 +645,27 @@ def _unknown_evidence(details: dict) -> str:
 
 
 def refine_registered(status: str, confidence: str, method: str, evidence: str,
-                      http: dict) -> tuple[str, str, str, str]:
-    """Use an HTTP probe to split `registered` into active / parked / for sale."""
-    outcome = http.get("outcome")
+                      fingerprint: dict) -> tuple[str, str, str, str]:
+    """Use the DNS fingerprint to split `registered` into active / parked / for sale.
+
+    `registered_active` only means the domain points at a host that is not a known parking or sale service.
+    Nothing reads the page, so confidence is low.
+    """
+    outcome = fingerprint.get("outcome")
     if outcome == "for_sale":
-        return "for_sale", "medium", "http", f"{evidence}; page shows sale marker '{http.get('marker')}'"
+        return "for_sale", "medium", "dns", f"{evidence}; {fingerprint.get('marker')}"
     if outcome == "parked":
-        return "registered_parked", "medium", "http", f"{evidence}; parking marker '{http.get('marker')}'"
+        return "registered_parked", "medium", "dns", f"{evidence}; {fingerprint.get('marker')}"
     if outcome == "active":
-        return "registered_active", confidence, method, f"{evidence}; site serves content"
-    return status, confidence, method, f"{evidence}; web: {outcome}"
+        first = (fingerprint.get("addresses") or ["?"])[0]
+        return "registered_active", "low", method, f"{evidence}; points at {first}, no parking or sale fingerprint"
+    return status, confidence, method, f"{evidence}; fingerprint: {outcome}"
 
 
 # ---------------------------------------------------------------------------------------------------------------
 # orchestration
 
-def check_one(domain: str, limiter: RateLimiter, http_probe_enabled: bool = True) -> DomainResult:
+def check_one(domain: str, limiter: RateLimiter, fingerprint_enabled: bool = True) -> DomainResult:
     """Run the full ladder for one normalized domain."""
     tld = domain.rsplit(".", 1)[1]
     details: dict = {"dns": dns_lookup(domain)}
@@ -640,10 +676,10 @@ def check_one(domain: str, limiter: RateLimiter, http_probe_enabled: bool = True
         details["whois"] = (whois_lookup(domain, server, limiter) if server
                             else {"outcome": "none", "note": "no WHOIS server"})
     status, confidence, method, evidence = decide(domain, details)
-    if status == "registered" and http_probe_enabled:
-        details["http"] = http_probe(domain)
+    if status == "registered" and fingerprint_enabled:
+        details["fingerprint"] = fingerprint_lookup(domain, details["dns"].get("nameservers", []))
         status, confidence, method, evidence = refine_registered(status, confidence, method, evidence,
-                                                                 details["http"])
+                                                                 details["fingerprint"])
     return DomainResult(domain, status, confidence, method, evidence, utc_now(), details)
 
 
@@ -652,16 +688,16 @@ def _rdap_conclusive(rdap: dict) -> bool:
     return outcome in ("registered", "reserved") or (outcome == "not_found" and rdap.get("reliable_404", False))
 
 
-def _safe_check(domain: str, limiter: RateLimiter, http_probe_enabled: bool) -> DomainResult:
+def _safe_check(domain: str, limiter: RateLimiter, fingerprint_enabled: bool) -> DomainResult:
     try:
-        return check_one(domain, limiter, http_probe_enabled)
+        return check_one(domain, limiter, fingerprint_enabled)
     except Exception as exc:  # one bad domain must not sink the batch
         return DomainResult(domain, "unknown", "low", "dns", f"check failed: {type(exc).__name__}: {exc}",
                             utc_now(), {})
 
 
 def check_domains(domains: list[str], conn: sqlite3.Connection | None = None, *, workers: int = 8,
-                  max_age_hours: float = 72, http_probe: bool = True) -> list[DomainResult]:
+                  max_age_hours: float = 72, fingerprint: bool = True) -> list[DomainResult]:
     """Check domains concurrently, reusing cached rows younger than max_age_hours. Order follows the input.
 
     Cached `unknown` rows are not reused: an unknown is a failed lookup, worth retrying.
@@ -674,7 +710,7 @@ def check_domains(domains: list[str], conn: sqlite3.Connection | None = None, *,
         load_bootstrap()
         limiter = RateLimiter()
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-            for result in pool.map(lambda d: _safe_check(d, limiter, http_probe), todo):
+            for result in pool.map(lambda d: _safe_check(d, limiter, fingerprint), todo):
                 fresh[result.domain] = result
         if conn is not None:
             _save(conn, list(fresh.values()))
@@ -870,14 +906,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--db", help="SQLite file used as the result cache")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--max-age-hours", type=float, default=72)
-    parser.add_argument("--no-http", action="store_true", help="skip the HTTP probe of registered domains")
+    parser.add_argument("--no-fingerprint", action="store_true",
+                        help="skip the DNS fingerprint of registered domains")
     parser.add_argument("--json", action="store_true", help="print JSON instead of a table")
     args = parser.parse_args(argv)
     conn = sqlite3.connect(args.db) if args.db else None
     if conn is not None:
         ensure_schema(conn)
     results = check_domains(args.domains, conn, workers=args.workers, max_age_hours=args.max_age_hours,
-                            http_probe=not args.no_http)
+                            fingerprint=not args.no_fingerprint)
     print(json.dumps([asdict(r) for r in results], indent=2) if args.json else format_table(results))
     return 0
 

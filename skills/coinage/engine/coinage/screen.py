@@ -87,11 +87,12 @@ def appstore_findings(name: str) -> list[dict] | None:
 
 
 def live_com_finding(project: Project, cid: int, norm: str) -> dict | None:
-    """The exact .com serving a real site is a hint that someone already uses the name."""
+    """The exact .com pointing at a real host is a hint that someone already uses the name."""
     row = project.conn.execute("SELECT status FROM domain_check WHERE domain = ?", (f"{norm}.com",)).fetchone()
     if row and row["status"] == "registered_active":
         return {"kind": "company", "risk": "low", "verified": True, "source_url": f"https://{norm}.com",
-                "finding": f"{norm}.com serves a live site (content not reviewed; full research checks it)"}
+                "finding": f"{norm}.com points at a web host, not a parking or sale service "
+                           "(site not visited; full research checks it)"}
     return None
 
 

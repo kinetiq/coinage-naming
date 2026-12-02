@@ -154,7 +154,7 @@ do not use scoring budget.
 $COINAGE domains
 ```
 
-Checks the top names (budget `domains`) against the project's domain rules with RDAP, WHOIS, DNS and an HTTP probe.
+Checks the top names (budget `domains`) against the project's domain rules with RDAP, WHOIS and DNS.
 Report results with the engine's words: `likely_available` is not a guarantee; a registrar confirms price and
 availability.
 

@@ -1,6 +1,7 @@
-"""Minimal standard-library DNS client: asks a public resolver for a domain's NS records over UDP.
+"""Minimal standard-library DNS client: asks a public resolver for a domain's NS or A records over UDP.
 
-Only what the domain engine needs: one question, NS type, parse the header and the answer section.
+Only what the domain engine needs: one question, NS or A type, parse the header and the answer section.
+Every query goes to a public resolver, never to the domain's own servers.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import struct
 from dataclasses import dataclass, field
 
 RESOLVERS = ("1.1.1.1", "8.8.8.8")
+TYPE_A = 1
 TYPE_NS = 2
 CLASS_IN = 1
 RCODE_NOERROR = 0
@@ -19,11 +21,12 @@ RCODE_NXDOMAIN = 3
 
 @dataclass
 class DnsAnswer:
-    """Outcome of an NS lookup: delegated, nxdomain, empty, or error."""
+    """Outcome of a lookup: delegated (NS) or resolved (A), nxdomain, empty, or error."""
 
     outcome: str
     rcode: int | None = None
     nameservers: list[str] = field(default_factory=list)
+    addresses: list[str] = field(default_factory=list)
     resolver: str = ""
     error: str = ""
 
@@ -69,8 +72,8 @@ def read_name(packet: bytes, offset: int) -> tuple[str, int]:
         offset += 1 + length
 
 
-def parse_response(packet: bytes, query_id: int | None = None) -> DnsAnswer:
-    """Parse a response into an outcome. NS records in the answer section mean delegated."""
+def parse_response(packet: bytes, query_id: int | None = None, qtype: int = TYPE_NS) -> DnsAnswer:
+    """Parse a response into an outcome. NS records mean delegated; A records mean resolved."""
     if len(packet) < 12:
         return DnsAnswer("error", error="short packet")
     qid, flags, qdcount, ancount, _, _ = struct.unpack(">HHHHHH", packet[:12])
@@ -82,45 +85,63 @@ def parse_response(packet: bytes, query_id: int | None = None) -> DnsAnswer:
     if rcode != RCODE_NOERROR:
         return DnsAnswer("error", rcode=rcode, error=f"rcode {rcode}")
     try:
-        nameservers = _answer_nameservers(packet, qdcount, ancount)
+        records = _answer_records(packet, qdcount, ancount)
     except (ValueError, struct.error) as exc:
         return DnsAnswer("error", rcode=rcode, error=f"parse: {exc}")
+    if qtype == TYPE_A:
+        addresses = [value for rtype, value in records if rtype == TYPE_A]
+        return DnsAnswer("resolved" if addresses else "empty", rcode=rcode, addresses=addresses)
+    nameservers = [value for rtype, value in records if rtype == TYPE_NS]
     return DnsAnswer("delegated" if nameservers else "empty", rcode=rcode, nameservers=nameservers)
 
 
-def _answer_nameservers(packet: bytes, qdcount: int, ancount: int) -> list[str]:
-    """Walk the question and answer sections and collect NS targets."""
+def _answer_records(packet: bytes, qdcount: int, ancount: int) -> list[tuple[int, str]]:
+    """Walk the question and answer sections and collect NS targets and A addresses. CNAMEs are skipped."""
     offset = 12
     for _ in range(qdcount):
         _, offset = read_name(packet, offset)
         offset += 4
-    found: list[str] = []
+    found: list[tuple[int, str]] = []
     for _ in range(ancount):
         _, offset = read_name(packet, offset)
         rtype, _, _, rdlength = struct.unpack(">HHIH", packet[offset:offset + 10])
         offset += 10
         if rtype == TYPE_NS:
             target, _ = read_name(packet, offset)
-            found.append(target.lower())
+            found.append((TYPE_NS, target.lower()))
+        elif rtype == TYPE_A and rdlength == 4:
+            raw = packet[offset:offset + 4]
+            if len(raw) != 4:
+                raise ValueError("truncated A record")
+            found.append((TYPE_A, ".".join(str(b) for b in raw)))
         offset += rdlength
     return found
 
 
 def query_ns(domain: str, resolvers: tuple[str, ...] = RESOLVERS, timeout: float = 3.0) -> DnsAnswer:
     """Ask each resolver in turn for NS records; return the first parseable answer."""
+    return _query(domain, TYPE_NS, resolvers, timeout)
+
+
+def query_a(domain: str, resolvers: tuple[str, ...] = RESOLVERS, timeout: float = 3.0) -> DnsAnswer:
+    """Ask each resolver in turn for A records (following CNAMEs); return the first parseable answer."""
+    return _query(domain, TYPE_A, resolvers, timeout)
+
+
+def _query(domain: str, qtype: int, resolvers: tuple[str, ...], timeout: float) -> DnsAnswer:
     last = DnsAnswer("error", error="no resolvers")
     for resolver in resolvers:
-        last = _ask(domain, resolver, timeout)
+        last = _ask(domain, resolver, timeout, qtype)
         if last.outcome != "error":
             return last
     return last
 
 
-def _ask(domain: str, resolver: str, timeout: float) -> DnsAnswer:
+def _ask(domain: str, resolver: str, timeout: float, qtype: int = TYPE_NS) -> DnsAnswer:
     """Send one UDP query to one resolver."""
     qid = random.randint(0, 0xFFFF)
     try:
-        packet = build_query(domain, TYPE_NS, qid)
+        packet = build_query(domain, qtype, qid)
     except (ValueError, UnicodeError) as exc:
         return DnsAnswer("error", resolver=resolver, error=str(exc))
     try:
@@ -130,6 +151,6 @@ def _ask(domain: str, resolver: str, timeout: float) -> DnsAnswer:
             data, _ = sock.recvfrom(4096)
     except OSError as exc:
         return DnsAnswer("error", resolver=resolver, error=type(exc).__name__)
-    answer = parse_response(data, qid)
+    answer = parse_response(data, qid, qtype)
     answer.resolver = resolver
     return answer
