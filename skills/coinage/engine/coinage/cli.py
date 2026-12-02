@@ -9,7 +9,7 @@ import statistics
 import sys
 from pathlib import Path
 
-from . import batches, filters, morphology, rank, review, store
+from . import batches, filters, morphology, rank, review, screen, store
 from . import directions as dirs
 from . import evolve as evo
 from . import generate as gen
@@ -183,6 +183,17 @@ def cmd_riff(args) -> int:
     kind = "root(s)" if args.root else "name(s)"
     print(f"riff: {stats['riffs']} {kind}, {stats['new_candidates']} new candidates")
     return _maybe_filter(project, args) if args.root else 0
+
+
+def cmd_screen(args) -> int:
+    project = _project(args)
+    c = screen.run(project, limit=args.top)
+    print(f"screened {c['names']} names: {c['app_hits']} App Store title matches, {c['live_com']} live .com sites, "
+          f"{c['lookup_failed']} lookups failed")
+    high = [r["name"] for r in rank.leaderboard(project, current_round=True) if r["collision"] == "high"]
+    if high:
+        print("high risk now: " + ", ".join(high))
+    return 0
 
 
 def cmd_filter(args) -> int:
@@ -401,7 +412,17 @@ def next_step(project: store.Project, counts: dict, lex: int, base: int, pend: l
     board = rank.leaderboard(project, limit=project.config()["budget"]["domains"], current_round=True)
     if any(r["availability"] is None for r in board):
         return "'domains'"
-    if any(r["collision"] == "unchecked" for r in board[: project.config()["budget"]["research"]]):
+    budget = project.config()["budget"]
+    depths = {}
+    for r in project.rows("SELECT candidate_id, depth FROM research"):
+        depths.setdefault(r["candidate_id"], set()).add(r["depth"])
+    top_screen = rank.leaderboard(project, limit=budget.get("screen", 40), current_round=True)
+    if any("quick" not in depths.get(r["id"], set()) for r in top_screen):
+        return "'screen' (free App Store and .com check)"
+    if any("screen" not in depths.get(r["id"], set()) and r["collision"] != "high" for r in top_screen):
+        return "'batch export --stage screen' (coinage-screener agents)"
+    survivors = [r for r in board if r["collision"] != "high"][: budget["research"]]
+    if any("full" not in depths.get(r["id"], set()) for r in survivors):
         return "'batch export --stage research'"
     if any(not r["critique"] for r in board[: project.config()["budget"]["critic"]]):
         return "'batch export --stage critic'"
@@ -538,6 +559,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--recheck", action="store_true")
     s.add_argument("-v", "--verbose", action="store_true")
     s.set_defaults(fn=cmd_domains)
+
+    s = sub.add_parser("screen", help="free early collision check: App Store titles and live .com for top names")
+    s.add_argument("--top", type=int)
+    s.set_defaults(fn=cmd_screen)
 
     s = sub.add_parser("rank", help="print the leaderboard")
     s.add_argument("--top", type=int, default=25)

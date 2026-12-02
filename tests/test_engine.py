@@ -437,3 +437,90 @@ class DirectionsAndRiffsTests(TempHome):
         cols = {r[1] for r in conn.execute("PRAGMA table_info(candidate)")}
         self.assertTrue({"direction", "slop_flags"} <= cols)
         conn.close()
+
+
+class ScreenTests(TempHome):
+    def test_title_matching(self):
+        from coinage import screen
+        self.assertEqual(screen.title_matches("Earful", "Earful: AI for Podcasts"), "lead")
+        self.assertEqual(screen.title_matches("Kotodama", "Voice Changer: Kotodama AI"), "contains")
+        self.assertEqual(screen.title_matches("Pindrop", "Pin Drop: Custom Maps & Places"), "lead")
+        self.assertIsNone(screen.title_matches("Lyrebird", "AI Voice – Changer & Generator"))
+        self.assertIsNone(screen.title_matches("Earful", "EarVision"))
+
+    def _scored_project(self, names):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft(n, "test", ["x"], generator="agent") for n in names])
+        project.conn.execute("UPDATE candidate SET status = 'scored'")
+        project.conn.commit()
+        return project
+
+    def test_screen_flow_sinks_taken_names_before_full_research(self):
+        from unittest import mock
+        from coinage import screen
+        project = self._scored_project(["Earful", "Rivetron", "Bedside"])
+        fake = {
+            "Earful": [{"kind": "app", "risk": "medium", "verified": True, "source_url": "u",
+                        "finding": "App Store: 'Earful: AI for Podcasts' (Entertainment, 1 ratings)"}],
+            "Rivetron": [], "Bedside": None,
+        }
+        with mock.patch.object(screen, "appstore_findings", side_effect=lambda n: fake[n]):
+            counts = screen.run(project, limit=10)
+        self.assertEqual((counts["names"], counts["app_hits"], counts["lookup_failed"]), (3, 1, 1))
+        labels = {r["name"]: r["collision"] for r in rank.leaderboard(project)}
+        self.assertEqual(labels, {"Earful": "medium", "Rivetron": "none", "Bedside": "unknown"})
+        # Code facts go to the screener agent, which judges relevance.
+        path = batches.export(project, "screen", size=10)[0]
+        data = json.loads(path.read_text())
+        by_name = {i["name"]: i for i in data["items"]}
+        self.assertEqual(set(by_name), {"Earful", "Rivetron", "Bedside"})
+        self.assertIn("Earful: AI for Podcasts", by_name["Earful"]["already_found"][0]["finding"])
+        Path(data["write_results_to"]).write_text(json.dumps({"results": [
+            {"id": by_name["Earful"]["id"], "findings": [{"kind": "app", "finding": "AI podcast app, same name",
+                                                          "risk": "high", "verified": True}]},
+            {"id": by_name["Bedside"]["id"], "findings": [{"kind": "product", "finding": "Bedside Radio app",
+                                                           "risk": "medium", "verified": True}]},
+            {"id": by_name["Rivetron"]["id"], "findings": []}]}))
+        batches.import_results(project, Path(data["write_results_to"]))
+        labels = {r["name"]: r["collision"] for r in rank.leaderboard(project)}
+        self.assertEqual(labels, {"Earful": "high", "Rivetron": "none", "Bedside": "medium"})
+        # Full research only goes to survivors (domains ignored here so availability does not filter).
+        project.set_config({"domains": {"mode": "ignore"}})
+        research = {r["name"] for r in batches.select(project, "research", 10)}
+        self.assertEqual(research, {"Rivetron", "Bedside"})
+
+    def test_code_screen_never_says_high(self):
+        from unittest import mock
+        from coinage import screen
+        payload = {"results": [{"trackName": "Armchair Commander", "userRatingCount": 5000,
+                                "primaryGenreName": "Games", "sellerName": "x", "trackViewUrl": "u"}]}
+        with mock.patch.object(screen, "_get_json", return_value=payload):
+            f = screen.appstore_findings("Armchair")
+        self.assertEqual(f[0]["risk"], "medium")
+        self.assertIn("popular", f[0]["finding"])
+
+    def test_full_research_supersedes_screen_but_high_always_stands(self):
+        project = self._scored_project(["Alpha", "Beta"])
+        ids = {r["name"]: r["id"] for r in project.rows("SELECT id, name FROM candidate")}
+        rows = [(ids["Alpha"], "app", "x", "unknown", "quick"), (ids["Alpha"], "search", "x", "none", "full"),
+                (ids["Beta"], "app", "x", "high", "quick"), (ids["Beta"], "search", "x", "none", "full")]
+        project.conn.executemany("INSERT INTO research (candidate_id, kind, finding, risk, depth, created_at) "
+                                 "VALUES (?,?,?,?,?, 'now')", rows)
+        project.conn.commit()
+        labels = rank.collision_labels(project)
+        self.assertEqual((labels[ids["Alpha"]], labels[ids["Beta"]]), ("none", "high"))
+
+
+class ScreenLabelTests(TempHome):
+    def test_screen_none_does_not_erase_quick_finding(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft(n, "t", ["x"], generator="agent") for n in ("Earful", "Bedside")])
+        ids = {r["name"]: r["id"] for r in project.rows("SELECT id, name FROM candidate")}
+        rows = [(ids["Earful"], "medium", "quick"), (ids["Earful"], "none", "screen"),
+                (ids["Bedside"], "unknown", "quick"), (ids["Bedside"], "low", "screen")]
+        project.conn.executemany("INSERT INTO research (candidate_id, kind, finding, risk, depth, created_at) "
+                                 "VALUES (?, 'app', 'x', ?, ?, 'now')", rows)
+        project.conn.commit()
+        labels = rank.collision_labels(project)
+        self.assertEqual(labels[ids["Earful"]], "medium")
+        self.assertEqual(labels[ids["Bedside"]], "low")   # failed quick lookup superseded by the screen

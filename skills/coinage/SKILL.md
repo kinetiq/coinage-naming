@@ -37,7 +37,8 @@ recent project and the next step. Use `--project <slug>` before the command to p
 | `coinage:coinage-triage` | Keeps the best 10–15% of code-made names | 1 per batch of 300 |
 | `coinage:coinage-slop-judge` | Slop score and flags per name | 1 per batch |
 | `coinage:coinage-scorer` | Blind rubric scores | 1 per batch |
-| `coinage:coinage-researcher` | Collisions with sources | 1 per batch |
+| `coinage:coinage-screener` | Fast collision screen, 1–2 searches per name | 1 per batch of 10 |
+| `coinage:coinage-researcher` | Full collision research with sources | 1 per batch of 4 |
 | `coinage:coinage-critic` | Final critique of the top names | 1 per batch |
 
 Start independent agents in one message so they run in parallel (at most 6 at a time). Give each agent only what its
@@ -157,12 +158,22 @@ Checks the top names (budget `domains`) against the project's domain rules with 
 Report results with the engine's words: `likely_available` is not a guarantee; a registrar confirms price and
 availability.
 
-### 8. Research and critique
+### 8. Screen, research and critique
+
+Screen first, so taken names drop out before full research and critique are spent on them:
 
 ```
-$COINAGE batch export --stage research   # one coinage-researcher per batch, then batch import
+$COINAGE screen                          # free: App Store title matches and live .com sites for the top 40
+$COINAGE batch export --stage screen     # one coinage-screener per batch of 10 (fast, 1-2 searches each)
+$COINAGE batch import
+$COINAGE batch export --stage research   # full research, only for names the screen did not mark high risk
+$COINAGE batch import
 $COINAGE batch export --stage critic     # one coinage-critic per batch, then batch import
+$COINAGE batch import
 ```
+
+Collision labels use the deepest evidence: full research beats the screener, which beats the code check. A high
+risk found at any level stands.
 
 ### 9. Present
 

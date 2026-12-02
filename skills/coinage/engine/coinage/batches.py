@@ -14,7 +14,7 @@ from .phonetics import pronounceability, spellability
 from .slop import final_slop
 from .store import Project, add_scores, latest_scores, utc_now
 
-STAGES = ("triage", "slop", "score", "critic", "research")
+STAGES = ("triage", "slop", "score", "screen", "research", "critic")
 TRIAGE_KEEP_SHARE = 0.12
 CRITERIA = tuple(rank.DEFAULT_WEIGHTS)
 RISKS = ("none", "low", "medium", "high", "unknown")
@@ -138,18 +138,37 @@ def select(project: Project, stage: str, limit: int | None = None, rejudge: bool
     if stage in ("critic", "research"):
         board = [r for r in rank.leaderboard(project, current_round=True) if r["id"] not in busy]
         if stage == "research":
-            # Research is the costliest per name: skip names with no workable domain unless domains are ignored.
+            # Full research is the costliest per name: only names the screen did not already rule out, and (unless
+            # domains are ignored) only names with a workable domain.
             ignore_domains = project.config()["domains"].get("mode") == "ignore"
-            board = [r for r in board if r["collision"] == "unchecked" and (ignore_domains or r["availability"] != 0)]
+            done = _with_depth(project, "full")
+            board = [r for r in board if r["id"] not in done and r["collision"] != "high"
+                     and (ignore_domains or r["availability"] != 0)]
         else:
             board = [r for r in board if not r["critique"]]
         return board[: limit or budget[stage]]
+    if stage == "screen":
+        # The fast agent screen follows the free code screen ('screen' command) and skips names it already sank.
+        quick, screened = _with_depth(project, "quick"), _with_depth(project, "screen")
+        board = [r for r in rank.leaderboard(project, current_round=True)
+                 if r["id"] in quick and r["id"] not in screened and r["id"] not in busy and r["collision"] != "high"]
+        for r in board:
+            r["quick"] = [dict(x) for x in project.rows(
+                "SELECT kind, finding, risk FROM research WHERE candidate_id = ? AND depth = 'quick'", (r["id"],))]
+        return board[: limit or budget.get("screen", 40)]
     raise ValueError(f"unknown stage {stage}")
+
+
+def _with_depth(project: Project, depth: str) -> set[int]:
+    return {r["candidate_id"] for r in project.rows(
+        "SELECT DISTINCT candidate_id FROM research WHERE depth = ?", (depth,))}
 
 
 def _item(stage: str, row: dict) -> dict:
     if stage in ("slop", "score", "triage"):
         return {"id": row["id"], "name": row["name"]}
+    if stage == "screen":
+        return {"id": row["id"], "name": row["name"], "already_found": row["quick"]}
     item = {"id": row["id"], "name": row["name"], "creative": row["creative"], "slop": row["slop"],
             "criteria": row["criteria"], "domains": [{k: d[k] for k in ("domain", "status", "confidence")}
                                                      for d in row["domains"]]}
@@ -163,7 +182,7 @@ def export(project: Project, stage: str, size: int = 0, limit: int | None = None
            rejudge: bool = False) -> list[Path]:
     """Write batch files for a stage. Returns their paths."""
     rows = select(project, stage, limit, rejudge=rejudge)
-    size = size or {"triage": 300, "slop": 80, "score": 50, "critic": 15, "research": 4}[stage]
+    size = size or {"triage": 300, "slop": 80, "score": 50, "screen": 10, "critic": 15, "research": 4}[stage]
     rng = random.Random(utc_now())
     rng.shuffle(rows)
     header = {"stage": stage, "brief": brief_summary(project), "round": project.round}
@@ -244,17 +263,18 @@ def import_results(project: Project, out_path: Path) -> dict[str, int]:
         if any("score" in r for r in results):
             add_scores(project, "critic", [(r["id"], "total", _clamp(r["score"])) for r in results if "score" in r],
                        model, batch_id)
-    elif stage == "research":
+    elif stage in ("research", "screen"):
+        depth = "full" if stage == "research" else "screen"
         for r in results:
             findings = r.get("findings") or [{"kind": "search", "finding": "no relevant collision found",
                                               "risk": "none", "source_url": "", "verified": False}]
             for f in findings:
                 risk = f.get("risk", "unknown") if f.get("risk") in RISKS else "unknown"
                 conn.execute(
-                    "INSERT INTO research (candidate_id, kind, finding, risk, source_url, verified, created_at) "
-                    "VALUES (?,?,?,?,?,?,?)",
+                    "INSERT INTO research (candidate_id, kind, finding, risk, source_url, verified, depth, created_at) "
+                    "VALUES (?,?,?,?,?,?,?,?)",
                     (r["id"], f.get("kind", "search"), f.get("finding", ""), risk, f.get("source_url", ""),
-                     1 if f.get("verified") else 0, now))
+                     1 if f.get("verified") else 0, depth, now))
     conn.commit()
     counts = {"stage": stage, "results": len(results), "ignored": len(data.get("results", [])) - len(results),
               "missing": len(allowed - {r["id"] for r in results})}

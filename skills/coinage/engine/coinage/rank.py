@@ -55,13 +55,33 @@ def preference_scores(project: Project, candidates: list[dict]) -> dict[int, int
     return out
 
 
+DEPTH_ORDER = ["quick", "screen", "full"]
+
+
 def collision_labels(project: Project) -> dict[int, str]:
-    """Worst research risk per candidate."""
-    out: dict[int, str] = {}
-    for r in project.rows("SELECT candidate_id, risk FROM research"):
-        cur = out.get(r["candidate_id"], "none")
+    """Collision label per candidate.
+
+    The quick code check and the agent screen combine as worst-of: a live check showed the screener can miss a
+    collision the code found ("Earful: AI for Podcasts"), so its "none" must not erase that fact. Full research
+    supersedes both. A high risk found at any level always stands."""
+    rows: dict[int, dict[str, list[str]]] = {}
+    for r in project.rows("SELECT candidate_id, risk, depth FROM research"):
+        depth = r["depth"] if r["depth"] in DEPTH_ORDER else "full"
         risk = r["risk"] if r["risk"] in RISK_ORDER else "unknown"
-        out[r["candidate_id"]] = max(cur, risk, key=RISK_ORDER.index)
+        rows.setdefault(r["candidate_id"], {}).setdefault(depth, []).append(risk)
+    out: dict[int, str] = {}
+    for cid, by_depth in rows.items():
+        if "full" in by_depth:
+            risks = by_depth["full"]
+        else:
+            risks = by_depth.get("quick", []) + by_depth.get("screen", [])
+            # A failed quick lookup is superseded once the screener has looked.
+            if "screen" in by_depth:
+                risks = [x for x in by_depth.get("quick", []) if x != "unknown"] + by_depth["screen"]
+        label = max(risks, key=RISK_ORDER.index)
+        if any("high" in v for v in by_depth.values()):
+            label = "high"
+        out[cid] = label
     return out
 
 

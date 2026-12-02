@@ -88,7 +88,12 @@ extensibility 10, emotion 10, visual 5. Configurable per project.
 8. Score: blinded batches (names only, shuffled, no strategy) to scorer agents; weighted totals in code.
 9. Domains (code): RDAP, WHOIS, DNS, HTTP probe on the top N, per domain rules. Order is configurable: strict
    exact-.com projects check domains before scoring.
-10. Research: researcher agent investigates the shortlist with web search; findings carry sources.
+10. Screen, then research. `screen` (code, free) checks the top 40 against Apple's public App Store search and the
+    exact .com status; the screener agent (Haiku, batches of 10) runs one or two web searches per name. Names
+    marked high risk skip full research. Research rows carry a depth (quick / screen / full); labels use the deepest
+    level, but a high risk at any level stands. Added after the first project, where most top scorers died at full
+    research after scoring, domains and critique had been spent on them.
+    Full research: researcher agent investigates the survivors with web search; findings carry sources.
 11. Critic: a stronger model reviews the top 10–15 with trade-offs.
 12. Review: `coinage review` writes review.html; user favorites/rejects with reasons in chat or by pasting the
     page's feedback block; `coinage feedback`.

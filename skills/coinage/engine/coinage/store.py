@@ -148,8 +148,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "structure": {"min_len": 4, "max_len": 12, "max_syllables": 4, "max_words": 1, "ascii_only": True},
     "banned": [],                      # substrings or regexes (prefix with re:) the user never wants
-    "budget": {"generate": 4000, "triage": 3000, "slop_gate": 600, "score": 250, "domains": 40, "research": 8,
-               "critic": 12},
+    "budget": {"generate": 4000, "triage": 3000, "slop_gate": 600, "score": 250, "domains": 40, "screen": 40,
+               "research": 8, "critic": 12},
     "explore_share": 0.25,
     "slop_cutoff": 65,
 }
@@ -248,6 +248,7 @@ MIGRATIONS = [
     # (table, column, definition) added after the first release; older databases get them on open.
     ("candidate", "slop_flags", "TEXT DEFAULT ''"),
     ("candidate", "direction", "TEXT DEFAULT ''"),
+    ("research", "depth", "TEXT DEFAULT 'full'"),   # quick (code) / screen (fast agent) / full
 ]
 
 
