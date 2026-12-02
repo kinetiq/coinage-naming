@@ -196,6 +196,13 @@ def cmd_screen(args) -> int:
     return 0
 
 
+def cmd_projects(args) -> int:
+    root = store.coinage_home() / "projects"
+    names = sorted(p.parent.name for p in root.glob("*/coinage.db"))
+    print("\n".join(names) if names else f"no projects yet (they will live in {root})")
+    return 0
+
+
 def cmd_filter(args) -> int:
     project = _project(args)
     if args.refilter:
@@ -601,8 +608,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_export)
 
     s = sub.add_parser("projects", help="list projects")
-    s.set_defaults(fn=lambda a: print("\n".join(sorted(p.parent.name for p in (store.coinage_home() / "projects")
-                                                         .glob("*/coinage.db")))) or 0)
+    s.set_defaults(fn=cmd_projects)
     return p
 
 

@@ -20,7 +20,8 @@ checked against the actual registries. Each round learns from what you liked and
 - **Scores blind.** The scorer sees only the brief, the rubric and the names. Weighted totals are computed in code.
 - **Checks real domains** with RDAP, WHOIS, DNS and an HTTP probe. Results distinguish likely available,
   registered and active, parked, and for sale. A failed lookup is reported as unknown, never as available.
-- **Researches collisions** for the shortlist, with source links and a note on what was seen versus inferred.
+- **Screens for collisions early.** A free App Store check and a fast screener drop taken names right after
+  scoring. Full research, with source links, then covers the survivors.
 - **Learns from you.** Favorite, shortlist or reject names (with a reason). The next round mutates and recombines
   what you liked, and keeps a quarter of its budget for fresh ideas.
 
@@ -35,9 +36,12 @@ Requires Claude Code and Python 3.10 or newer. Coinage uses only the Python stan
 In Claude Code:
 
 ```
-/plugin marketplace add <owner>/coinage-naming
+/plugin marketplace add kinetiq/coinage-naming
 /plugin install coinage@coinage-naming
 ```
+
+The repo is private for now, so this works only for accounts with access to it. Restart Claude Code (or run
+`/reload-plugins`) after installing.
 
 To use the skill without the plugin, clone this repo and copy `skills/coinage` to `~/.claude/skills/coinage`. The
 skill then runs its agents through the general-purpose agent type.
@@ -45,10 +49,13 @@ skill then runs its agents through the general-purpose agent type.
 ## Use
 
 ```
-/coinage an app that turns a screenplay into a full-cast audio drama
+/coinage:coinage an app that turns a screenplay into a full-cast audio drama
 ```
 
-Coinage asks a few questions (audience, personality, domain rules), then runs the pipeline. A standard run makes
+(Installed as a plain skill instead of a plugin, the command is `/coinage`.)
+
+Coinage asks a few questions (audience, personality, domain rules, any words you already like), then shows you 6–8
+naming directions to pick from before it generates in volume. Then it runs the pipeline. A standard run makes
 about 4,000 candidates, judges 600, scores 250 and checks domains for the top 40. You get a ranked table in chat and
 a review page where you can mark names. Paste the page's feedback back to Claude to start the next round.
 
