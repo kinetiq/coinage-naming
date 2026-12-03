@@ -6,7 +6,7 @@ A naming engine for products, brands and domains, built as a Claude Code plugin.
 /coinage a budgeting app for freelance designers
 ```
 
-Ask an AI model to name your product and you get the same names everyone else gets: Lumina, Narratify, VoiceForge.
+Ask an AI model to name your product and you get the same names everyone else gets: Lumina, Budgetify, Nexaflow.
 Coinage treats naming as a search problem instead. Code generates thousands of candidates. Separate agents throw out
 the formulaic ones, score the rest without knowing where they came from, and research the shortlist. Domains are
 checked against the actual registries. Each round learns from what you liked and rejected.

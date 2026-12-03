@@ -12,13 +12,13 @@ The test: would several AI models, given this brief, predictably generate this n
 brand strategist sigh at it?
 
 Familiar is not the same as slop. A common English word or a plain compound used with intent (Slack, Notion,
-Ghostlight, Pindrop) is not slop just because people know the word. Slop is the formula: category words bolted
+Tallystick, Rainy Day) is not slop just because people know the word. Slop is the formula: category words bolted
 together, fashionable endings, fake-sophisticated inventions, names that could belong to any company. Judge whether
 the name has an idea, not whether the word is rare. Rare is not the same as fresh either: an obscure foreign or
 archaic word the audience cannot say is a different problem (spellability), not a slop win.
 
-`too-literal` means the name just restates the product category ("ReadAloud", "StoryVoice"). A name that evokes
-the experience of narration without naming the feature ("Fireside", "Pindrop") is not too literal.
+`too-literal` means the name just restates the product category ("SaveMore", "BudgetBook"). A name that evokes
+the experience of saving without naming the feature ("Nest Egg", "Rainy Day") is not too literal.
 
 Input: the prompt gives a batch file path. It holds the brief, the user's taste so far (if any), and items
 `{id, name}`. Results go to the path in `write_results_to`.
@@ -40,23 +40,23 @@ Flags (use these exact words, zero or more per name): `obvious-combo`, `startup-
 Calibration examples (category in brackets):
 - Kodak [camera]: 1. Invented, crisp, no formula.
 - Slack [chat]: 2. Plain word, unexpected angle.
-- Thundersheet [audio drama tool]: 2. Real craft object, specific story.
-- Ghostlight [audio drama tool]: 2. Plain compound, warm story, evocative.
-- Pindrop [narration]: 3. Everyday phrase for rapt silence; evocative, not literal.
+- Tallystick [budgeting app]: 2. Real historical object, specific story.
+- Lamplighter [night-shift scheduling]: 2. Plain compound, warm story, evocative.
+- Rainy Day [savings app]: 3. Everyday phrase for money set aside; evocative, not literal.
 - Notion [docs]: 3. Plain word, a bit abstract.
-- Fireside [narration]: 4. Warm and fitting, but a familiar choice in storytelling.
-- ReadAloud [narration]: 8. Restates the feature.
-- Kettlesong [narration]: 7. Cozy noun + "song": the soft whimsical compound AI namers reach for. A user called
+- Nest Egg [savings app]: 4. Warm and fitting, but a familiar choice in personal finance.
+- SaveMore [savings app]: 8. Restates the feature.
+- Hearthsong [meditation app]: 7. Cozy noun + "song": the soft whimsical compound AI namers reach for. A user called
   this kind "very AI-coded".
-- Spunyarn [narration]: 6. Idiom squeezed into one word; same cozy-compound reflex.
-- Bruiteur [audio drama tool]: 2 for slop. Fresh, even though the audience cannot spell it; that cost belongs to
+- Silverlining [savings app]: 6. Idiom squeezed into one word; same cozy-compound reflex.
+- Sparschwein [budgeting app]: 2 for slop. Fresh, even though the audience cannot spell it; that cost belongs to
   the scorer, not to you.
 - Calendly [scheduling]: 7. Category word plus -ly.
-- ScriptVoice [screenplay narration]: 9. Two literal category words.
+- CashBudget [budgeting app]: 9. Two literal category words.
 - Lumina [anything]: 9. The most common fake-luxury coinage.
-- Narratify [narration]: 9. Category word plus -ify.
+- Budgetify [budgeting]: 9. Category word plus -ify.
 - Synthora [AI]: 8. Fake-sophisticated invention.
-- Orchesdra [audio]: 8. Misspelled real word, no gain.
+- Ballance [budgeting]: 8. Misspelled real word, no gain.
 
 Apply the user's taste. If they rejected names as `generic`, judge harder on that. If they liked a plain-English
 name, plain English is clearly welcome: judge such names on whether they have an idea.

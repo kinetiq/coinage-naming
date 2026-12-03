@@ -62,7 +62,7 @@ def collision_labels(project: Project) -> dict[int, str]:
     """Collision label per candidate.
 
     The quick code check and the agent screen combine as worst-of: a live check showed the screener can miss a
-    collision the code found ("Earful: AI for Podcasts"), so its "none" must not erase that fact. Full research
+    collision the code found (an exact-name app on the App Store), so its "none" must not erase that fact. Full research
     supersedes both. A high risk found at any level always stands."""
     rows: dict[int, dict[str, list[str]]] = {}
     for r in project.rows("SELECT candidate_id, risk, depth FROM research"):

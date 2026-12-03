@@ -12,7 +12,7 @@ Input: the prompt gives a brief file, a lexicon file, a baseline file of predict
 Read all three.
 
 Propose 6 to 8 directions. A direction is a territory with its own idea about what the name should do, for example
-"robot theatre: the AI voices are a mechanical cast" or "rapt listening: name the hush of an audience". It is not
+"hand ledger: the old crafts of keeping accounts" or "payday calm: name the feeling of a paid invoice". It is not
 a word list or a naming technique.
 
 Rules:
@@ -40,9 +40,9 @@ Write exactly this JSON to the output path:
 
 ```json
 {"directions": [
-  {"label": "robot theatre", "idea": "Treat the AI voices as a mechanical cast with a playful, retro-tech feel.",
-   "fit": "Owns the AI angle with charm instead of hiding it.", "risk": "Commits the brand to a robot theme.",
-   "samples": [{"name": "Tin Troupe", "why": "a theatre company of tin actors"}]}
+  {"label": "hand ledger", "idea": "Borrow from the old crafts of keeping accounts by hand, with a warm, tactile feel.",
+   "fit": "Feels careful and human in a category full of cold fintech.", "risk": "Can read as old-fashioned.",
+   "samples": [{"name": "Tallystick", "why": "the notched stick people split to record a debt"}]}
 ]}
 ```
 

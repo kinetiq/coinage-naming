@@ -17,9 +17,9 @@ from coinage import batches, filters, generate, morphology, phonetics, rank, rev
 from coinage import evolve as evo  # noqa: E402
 from coinage.cli import main  # noqa: E402
 
-BRIEF = {"title": "Test Studio", "product": "An app that turns a screenplay into a full-cast audio drama.",
-         "audience": "audio drama makers", "impressions": ["crafted", "warm"],
-         "literal_terms": ["audio", "drama", "script", "voice"]}
+BRIEF = {"title": "Test Studio", "product": "A budgeting app for freelance designers with uneven income.",
+         "audience": "freelance designers", "impressions": ["crafted", "warm"],
+         "literal_terms": ["budget", "money", "cash", "invoice"]}
 LEXICON = [{"word": w, "category": c, "distance": d} for w, c, d in [
     ("thunder", "jargon", 1), ("gravel", "jargon", 2), ("lantern", "culture", 2), ("marrow", "far", 3),
     ("tremolo", "jargon", 2), ("hearth", "far", 3), ("bellows", "far", 3), ("quill", "adjacent", 2),
@@ -56,7 +56,7 @@ class PhoneticsTests(unittest.TestCase):
         self.assertEqual(phonetics.normalize("Café-Noir 2"), "cafenoir")
 
     def test_syllables(self):
-        self.assertEqual(phonetics.syllabify("thundersheet"), ["thun", "der", "sheet"])
+        self.assertEqual(phonetics.syllabify("tallystick"), ["tal", "ly", "stick"])
         self.assertEqual(phonetics.syllabify("forge"), ["forge"])
         self.assertEqual(phonetics.syllable_count("lumino"), 3)
 
@@ -72,7 +72,7 @@ class PhoneticsTests(unittest.TestCase):
 
     def test_similarity(self):
         self.assertGreater(phonetics.similarity("Lumino", "Lumeno"), 0.8)
-        self.assertLess(phonetics.similarity("Thundersheet", "Earwright"), 0.4)
+        self.assertLess(phonetics.similarity("Tallystick", "Pennwright"), 0.4)
 
 
 class GenerateTests(TempHome):
@@ -120,10 +120,10 @@ class SlopTests(unittest.TestCase):
         self.assertIn("repeated chunk", slop.code_signals("Hearthearth", [], [])[1])
 
     def test_clean_name_scores_low(self):
-        self.assertLess(slop.code_signals("Thundersheet", ["audio", "drama"], [])[0], 15)
+        self.assertLess(slop.code_signals("Tallystick", ["budget", "money"], [])[0], 15)
 
     def test_baseline_proximity(self):
-        points, reasons = slop.code_signals("Narratto", [], ["narrato"])
+        points, reasons = slop.code_signals("Budgetto", [], ["budgeto"])
         self.assertGreaterEqual(points, 60)
         self.assertTrue(any("baseline" in r for r in reasons))
 
@@ -137,8 +137,8 @@ class SlopTests(unittest.TestCase):
 class FilterTests(TempHome):
     def test_filter_outcomes(self):
         project = self.make_project()
-        project.conn.execute("INSERT INTO baseline (name, norm, source) VALUES ('DramaAI', 'dramaai', 'cold-1')")
-        names = ["Thundersheet", "Thundershete", "Xq", "Brtklmnop", "Shitake", "Scriptifyly", "DramaAI", "Gravelo"]
+        project.conn.execute("INSERT INTO baseline (name, norm, source) VALUES ('BudgetAI', 'budgetai', 'cold-1')")
+        names = ["Tallystick", "Tallysticke", "Xq", "Brtklmnop", "Shitake", "Budgetifyly", "BudgetAI", "Gravelo"]
         generate.add_candidates(project, [generate.Draft(n, "test", ["x"], generator="agent") for n in names])
         counts = filters.run(project)
         status = {r["name"]: (r["status"], r["filter_reason"]) for r in project.rows(
@@ -146,9 +146,9 @@ class FilterTests(TempHome):
         self.assertEqual(status["Xq"][0], "filtered")
         self.assertEqual(status["Brtklmnop"][0], "filtered")
         self.assertIn("blocked", status["Shitake"][1])
-        self.assertEqual(status["DramaAI"][0], "slop")
-        self.assertEqual(status["Thundersheet"][0], "ready")
-        self.assertEqual(status["Thundershete"][0], "variant")
+        self.assertEqual(status["BudgetAI"][0], "slop")
+        self.assertEqual(status["Tallystick"][0], "ready")
+        self.assertEqual(status["Tallysticke"][0], "variant")
         self.assertEqual(sum(counts.values()), len(names))
 
     def test_rejected_family_is_filtered_next_round(self):
@@ -282,23 +282,23 @@ class ReviewAndCliTests(TempHome):
         tmp = Path(self.tmp.name)
         (tmp / "brief.json").write_text(json.dumps(BRIEF))
         (tmp / "lex.json").write_text(json.dumps({"words": LEXICON}))
-        (tmp / "base.json").write_text(json.dumps({"source": "cold-1", "names": ["DramaAI", "Scriptly"]}))
+        (tmp / "base.json").write_text(json.dumps({"source": "cold-1", "names": ["BudgetAI", "Budgetly"]}))
         (tmp / "gen.json").write_text(json.dumps({"generator": "agent:dictionary", "candidates": [
-            {"name": "Thundersheet", "strategy": "dictionary", "sources": ["thunder sheet"], "rationale": "r"}]}))
+            {"name": "Tallystick", "strategy": "dictionary", "sources": ["tally stick"], "rationale": "r"}]}))
         self.run_cli("init", "--brief", str(tmp / "brief.json"))
         self.run_cli("baseline", str(tmp / "base.json"))
         self.run_cli("lexicon", str(tmp / "lex.json"))
         self.assertIn("coinage-scout", self.run_cli("status"))
         (tmp / "dirs.json").write_text(json.dumps({"directions": [
-            {"label": "robot theatre", "idea": "AI voices as a mechanical cast",
-             "samples": [{"name": "Tin Troupe", "why": "a troupe of tin actors"}, "Clockwork Company"]},
-            {"label": "rapt listening", "idea": "the hush of an audience", "samples": ["Pindrop"]},
+            {"label": "hand ledger", "idea": "old crafts of keeping accounts",
+             "samples": [{"name": "Abacus Row", "why": "a street of counting houses"}, "Strongbox Company"]},
+            {"label": "payday calm", "idea": "the feeling of a paid invoice", "samples": ["Rainy Day"]},
             {"label": "folk telling", "idea": "porch storytelling", "samples": ["Frontporch"]}]}))
         self.assertIn("3 new, 4 sample names", self.run_cli("directions", "import", str(tmp / "dirs.json")))
         self.assertIn("pick 2-3 directions", self.run_cli("status"))
-        self.assertIn("chosen: robot theatre, rapt listening", self.run_cli("directions", "pick", "1", "rapt listening"))
+        self.assertIn("chosen: hand ledger, payday calm", self.run_cli("directions", "pick", "1", "payday calm"))
         brief = store.open_project().brief()
-        self.assertEqual([d["label"] for d in brief["directions"]], ["robot theatre", "rapt listening"])
+        self.assertEqual([d["label"] for d in brief["directions"]], ["hand ledger", "payday calm"])
         self.assertIn("generated", self.run_cli("generate", "-n", "300"))
         self.assertIn("imported: 1 new", self.run_cli("candidates", str(tmp / "gen.json")))
         self.assertIn("next: 'batch export --stage triage'", self.run_cli("status"))
@@ -360,26 +360,26 @@ class ConvergenceTests(TempHome):
 class FavoritesGetMeasuredTests(TempHome):
     def test_user_coined_favorite_is_judged_and_scored_without_losing_status(self):
         project = self.make_project()
-        generate.add_candidates(project, [generate.Draft("Rivetron", "user", ["rivet"], generator="user")])
+        generate.add_candidates(project, [generate.Draft("Tallywick", "user", ["tally"], generator="user")])
         filters.run(project)
-        evo.apply_feedback(project, "favorite Rivetron")
+        evo.apply_feedback(project, "favorite Tallywick")
         slop_rows = batches.select(project, "slop", 50)
-        self.assertIn("Rivetron", [r["name"] for r in slop_rows])
+        self.assertIn("Tallywick", [r["name"] for r in slop_rows])
         path = batches.export(project, "slop", size=50, limit=50)[0]
         data = json.loads(path.read_text())
         Path(data["write_results_to"]).write_text(json.dumps(
             {"results": [{"id": i["id"], "slop": 3} for i in data["items"]]}))
         batches.import_results(project, Path(data["write_results_to"]))
-        self.assertIn("Rivetron", [r["name"] for r in batches.select(project, "score", 50)])
+        self.assertIn("Tallywick", [r["name"] for r in batches.select(project, "score", 50)])
         path = batches.export(project, "score", size=50)[0]
         data = json.loads(path.read_text())
         Path(data["write_results_to"]).write_text(json.dumps(
             {"results": [{"id": i["id"], **{c: 8 for c in batches.CRITERIA}} for i in data["items"]]}))
         batches.import_results(project, Path(data["write_results_to"]))
-        row = project.conn.execute("SELECT status FROM candidate WHERE norm = 'rivetron'").fetchone()
+        row = project.conn.execute("SELECT status FROM candidate WHERE norm = 'tallywick'").fetchone()
         self.assertEqual(row["status"], "favorite")
         board = {r["name"]: r for r in rank.leaderboard(project)}
-        self.assertEqual(board["Rivetron"]["creative"], 80.0)
+        self.assertEqual(board["Tallywick"]["creative"], 80.0)
 
 
 class DirectionsAndRiffsTests(TempHome):
@@ -387,10 +387,10 @@ class DirectionsAndRiffsTests(TempHome):
         project = self.make_project()
         from coinage import directions as dirs
         dirs.import_directions(project, {"directions": [
-            {"label": "robot theatre", "idea": "mechanical cast", "samples": ["Tin Troupe", "Rivetron"]}]})
+            {"label": "hand ledger", "idea": "old crafts", "samples": ["Abacus Row", "Tallywick"]}]})
         rows = {r["name"]: dict(r) for r in project.rows("SELECT name, direction, generator FROM candidate")}
-        self.assertEqual(rows["Rivetron"]["direction"], "robot theatre")
-        self.assertEqual(rows["Rivetron"]["generator"], "agent:scout")
+        self.assertEqual(rows["Tallywick"]["direction"], "hand ledger")
+        self.assertEqual(rows["Tallywick"]["generator"], "agent:scout")
 
     def test_pick_replaces_previous_choice_and_add_is_chosen(self):
         project = self.make_project()
@@ -405,25 +405,25 @@ class DirectionsAndRiffsTests(TempHome):
         with self.assertRaises(ValueError):
             dirs.pick(project, ["nope"])
 
-    def test_root_riff_builds_rivetron_style_variants_that_skip_triage(self):
+    def test_root_riff_builds_variants_that_skip_triage(self):
         project = self.make_project()
         from coinage import directions as dirs
-        stats = dirs.add_riffs(project, ["rivet"], "root", "likes riveting + metal")
+        stats = dirs.add_riffs(project, ["tally"], "root", "likes tally sticks")
         self.assertGreater(stats["new_candidates"], 20)
         names = {r["norm"] for r in project.rows("SELECT norm FROM candidate WHERE strategy = 'riff'")}
-        self.assertIn("rivetron", names)
+        self.assertIn("tallywick", names)
         filters.run(project)
         slop_pool = {r["norm"] for r in batches.select(project, "slop", 500)}
-        self.assertIn("rivetron", slop_pool)
-        self.assertEqual(project.brief()["seeds"]["roots"], ["rivet"])
+        self.assertIn("tallywick", slop_pool)
+        self.assertEqual(project.brief()["seeds"]["roots"], ["tally"])
 
     def test_name_riff_is_shortlisted_and_seeds_evolution(self):
         project = self.make_project()
         from coinage import directions as dirs
-        dirs.add_riffs(project, ["Rivetron"], "name", "my coinage")
-        row = project.conn.execute("SELECT status, generator FROM candidate WHERE norm = 'rivetron'").fetchone()
+        dirs.add_riffs(project, ["Tallywick"], "name", "my coinage")
+        row = project.conn.execute("SELECT status, generator FROM candidate WHERE norm = 'tallywick'").fetchone()
         self.assertEqual((row["status"], row["generator"]), ("shortlisted", "user"))
-        self.assertIn("Rivetron", [s["name"] for s in evo.seeds(project)])
+        self.assertIn("Tallywick", [s["name"] for s in evo.seeds(project)])
 
     def test_old_database_gets_new_columns(self):
         import sqlite3
@@ -442,11 +442,11 @@ class DirectionsAndRiffsTests(TempHome):
 class ScreenTests(TempHome):
     def test_title_matching(self):
         from coinage import screen
-        self.assertEqual(screen.title_matches("Earful", "Earful: AI for Podcasts"), "lead")
-        self.assertEqual(screen.title_matches("Kotodama", "Voice Changer: Kotodama AI"), "contains")
-        self.assertEqual(screen.title_matches("Pindrop", "Pin Drop: Custom Maps & Places"), "lead")
-        self.assertIsNone(screen.title_matches("Lyrebird", "AI Voice – Changer & Generator"))
-        self.assertIsNone(screen.title_matches("Earful", "EarVision"))
+        self.assertEqual(screen.title_matches("Tallywick", "Tallywick: Expense Tracker"), "lead")
+        self.assertEqual(screen.title_matches("Pennant", "Budget Planner: Pennant AI"), "contains")
+        self.assertEqual(screen.title_matches("Nestegg", "Nest Egg: Savings Goals"), "lead")
+        self.assertIsNone(screen.title_matches("Strongbox", "Money Box – Savings & Budget"))
+        self.assertIsNone(screen.title_matches("Tallywick", "TallyVision"))
 
     def _scored_project(self, names):
         project = self.make_project()
@@ -458,36 +458,36 @@ class ScreenTests(TempHome):
     def test_screen_flow_sinks_taken_names_before_full_research(self):
         from unittest import mock
         from coinage import screen
-        project = self._scored_project(["Earful", "Rivetron", "Bedside"])
+        project = self._scored_project(["Pennant", "Tallywick", "Strongbox"])
         fake = {
-            "Earful": [{"kind": "app", "risk": "medium", "verified": True, "source_url": "u",
-                        "finding": "App Store: 'Earful: AI for Podcasts' (Entertainment, 1 ratings)"}],
-            "Rivetron": [], "Bedside": None,
+            "Pennant": [{"kind": "app", "risk": "medium", "verified": True, "source_url": "u",
+                        "finding": "App Store: 'Pennant: Budget Planner' (Finance, 1 ratings)"}],
+            "Tallywick": [], "Strongbox": None,
         }
         with mock.patch.object(screen, "appstore_findings", side_effect=lambda n: fake[n]):
             counts = screen.run(project, limit=10)
         self.assertEqual((counts["names"], counts["app_hits"], counts["lookup_failed"]), (3, 1, 1))
         labels = {r["name"]: r["collision"] for r in rank.leaderboard(project)}
-        self.assertEqual(labels, {"Earful": "medium", "Rivetron": "none", "Bedside": "unknown"})
+        self.assertEqual(labels, {"Pennant": "medium", "Tallywick": "none", "Strongbox": "unknown"})
         # Code facts go to the screener agent, which judges relevance.
         path = batches.export(project, "screen", size=10)[0]
         data = json.loads(path.read_text())
         by_name = {i["name"]: i for i in data["items"]}
-        self.assertEqual(set(by_name), {"Earful", "Rivetron", "Bedside"})
-        self.assertIn("Earful: AI for Podcasts", by_name["Earful"]["already_found"][0]["finding"])
+        self.assertEqual(set(by_name), {"Pennant", "Tallywick", "Strongbox"})
+        self.assertIn("Pennant: Budget Planner", by_name["Pennant"]["already_found"][0]["finding"])
         Path(data["write_results_to"]).write_text(json.dumps({"results": [
-            {"id": by_name["Earful"]["id"], "findings": [{"kind": "app", "finding": "AI podcast app, same name",
+            {"id": by_name["Pennant"]["id"], "findings": [{"kind": "app", "finding": "budgeting app, same name",
                                                           "risk": "high", "verified": True}]},
-            {"id": by_name["Bedside"]["id"], "findings": [{"kind": "product", "finding": "Bedside Radio app",
+            {"id": by_name["Strongbox"]["id"], "findings": [{"kind": "product", "finding": "Strongbox Savings app",
                                                            "risk": "medium", "verified": True}]},
-            {"id": by_name["Rivetron"]["id"], "findings": []}]}))
+            {"id": by_name["Tallywick"]["id"], "findings": []}]}))
         batches.import_results(project, Path(data["write_results_to"]))
         labels = {r["name"]: r["collision"] for r in rank.leaderboard(project)}
-        self.assertEqual(labels, {"Earful": "high", "Rivetron": "none", "Bedside": "medium"})
+        self.assertEqual(labels, {"Pennant": "high", "Tallywick": "none", "Strongbox": "medium"})
         # Full research only goes to survivors (domains ignored here so availability does not filter).
         project.set_config({"domains": {"mode": "ignore"}})
         research = {r["name"] for r in batches.select(project, "research", 10)}
-        self.assertEqual(research, {"Rivetron", "Bedside"})
+        self.assertEqual(research, {"Tallywick", "Strongbox"})
 
     def test_code_screen_never_says_high(self):
         from unittest import mock
@@ -514,16 +514,16 @@ class ScreenTests(TempHome):
 class ScreenLabelTests(TempHome):
     def test_screen_none_does_not_erase_quick_finding(self):
         project = self.make_project()
-        generate.add_candidates(project, [generate.Draft(n, "t", ["x"], generator="agent") for n in ("Earful", "Bedside")])
+        generate.add_candidates(project, [generate.Draft(n, "t", ["x"], generator="agent") for n in ("Pennant", "Strongbox")])
         ids = {r["name"]: r["id"] for r in project.rows("SELECT id, name FROM candidate")}
-        rows = [(ids["Earful"], "medium", "quick"), (ids["Earful"], "none", "screen"),
-                (ids["Bedside"], "unknown", "quick"), (ids["Bedside"], "low", "screen")]
+        rows = [(ids["Pennant"], "medium", "quick"), (ids["Pennant"], "none", "screen"),
+                (ids["Strongbox"], "unknown", "quick"), (ids["Strongbox"], "low", "screen")]
         project.conn.executemany("INSERT INTO research (candidate_id, kind, finding, risk, depth, created_at) "
                                  "VALUES (?, 'app', 'x', ?, ?, 'now')", rows)
         project.conn.commit()
         labels = rank.collision_labels(project)
-        self.assertEqual(labels[ids["Earful"]], "medium")
-        self.assertEqual(labels[ids["Bedside"]], "low")   # failed quick lookup superseded by the screen
+        self.assertEqual(labels[ids["Pennant"]], "medium")
+        self.assertEqual(labels[ids["Strongbox"]], "low")   # failed quick lookup superseded by the screen
 
 
 class JacksonAdditionsTests(TempHome):
@@ -533,23 +533,23 @@ class JacksonAdditionsTests(TempHome):
         self.assertIn("timelessness", batches.RUBRIC)
 
     def test_positioning_reaches_judging_agents(self):
-        brief = dict(BRIEF, positioning="For makers, [name] is a studio.", bar_test="It plays your script.")
+        brief = dict(BRIEF, positioning="For makers, [name] is a studio.", bar_test="It plans your month.")
         project = store.create_project("pos", brief)
         summary = batches.brief_summary(project)
         self.assertEqual(summary["positioning"], "For makers, [name] is a studio.")
-        self.assertEqual(summary["bar_test"], "It plays your script.")
+        self.assertEqual(summary["bar_test"], "It plans your month.")
 
     def test_testkit_uses_favorites_and_positioning(self):
         from coinage import testkit
         brief = dict(BRIEF, positioning="For makers, [name] is a studio.", languages=["en-US", "es-MX"])
         project = store.create_project("kit", brief)
         generate.add_candidates(project, [generate.Draft(n, "t", ["x"], generator="user")
-                                          for n in ("Rivetron", "Ghostlight", "Pindrop", "Other")])
-        evo.apply_feedback(project, "favorite Rivetron\nshortlist Ghostlight Pindrop")
+                                          for n in ("Tallywick", "Tallystick", "Pennant", "Other")])
+        evo.apply_feedback(project, "favorite Tallywick\nshortlist Tallystick Pennant")
         text = testkit.build(project)
-        self.assertIn("**Finalists:** Rivetron, Ghostlight, Pindrop", text)
+        self.assertIn("**Finalists:** Tallywick, Tallystick, Pennant", text)
         self.assertIn("For makers, X is a studio.", text)
-        self.assertIn("Hi, I'm calling from Rivetron.", text)
+        self.assertIn("Hi, I'm calling from Tallywick.", text)
         self.assertIn("es-MX", text)
         self.assertNotIn("Other", text.split("## Results")[1])
         self.assertNotIn("Test at least 3 names", text)
@@ -557,5 +557,5 @@ class JacksonAdditionsTests(TempHome):
     def test_testkit_warns_on_fewer_than_three(self):
         from coinage import testkit
         project = self.make_project()
-        text = testkit.build(project, ["Rivetron"])
+        text = testkit.build(project, ["Tallywick"])
         self.assertIn("Test at least 3 names", text)

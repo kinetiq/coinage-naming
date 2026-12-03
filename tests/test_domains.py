@@ -478,10 +478,10 @@ RULES = {"mode": "modifier_ok", "tlds": ["com", "app", "io"], "exclude_tlds": []
 
 class VariantTests(unittest.TestCase):
     def test_modifier_ok(self):
-        self.assertEqual(domains.domain_variants("Thunder Sheet!", RULES), [
-            ("thundersheet.com", "exact"), ("thundersheet.app", "exact"), ("thundersheet.io", "exact"),
-            ("getthundersheet.com", "prefix"), ("usethundersheet.com", "prefix"),
-            ("thundersheetapp.com", "suffix"), ("thundersheethq.com", "suffix")])
+        self.assertEqual(domains.domain_variants("Tally Stick!", RULES), [
+            ("tallystick.com", "exact"), ("tallystick.app", "exact"), ("tallystick.io", "exact"),
+            ("gettallystick.com", "prefix"), ("usetallystick.com", "prefix"),
+            ("tallystickapp.com", "suffix"), ("tallystickhq.com", "suffix")])
 
     def test_modes(self):
         self.assertEqual(domains.domain_variants("Lumin", {**RULES, "mode": "exact_com"}), [("lumin.com", "exact")])

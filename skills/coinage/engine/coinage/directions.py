@@ -1,9 +1,9 @@
 """Directions and riffs: the user steers before volume.
 
-A direction is a naming territory ("robot theatre", "rapt listening") with a few sample names. The scout agent
+A direction is a naming territory ("hand ledger", "payday calm") with a few sample names. The scout agent
 proposes 6–8; the user picks 2–3 before any large generation, so a wrong brief costs minutes, not a round.
 
-A riff is something the user offers: a root they like ("rivet") or a whole name ("Rivetron"). Riffs become
+A riff is something the user offers: a root they like ("tally") or a whole name ("Tallywick"). Riffs become
 candidates and seeds right away. In the first real run the winning name came from the user, not the engine.
 """
 

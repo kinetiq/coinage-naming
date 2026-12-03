@@ -73,8 +73,8 @@ If the user offered any words, roots or half-formed names in the interview, stor
 often the best material; in the first real project the winning name was the user's.
 
 ```
-$COINAGE riff Rivetron Ghostlight --note "what they said"   # whole names: shortlisted, measured, used as seeds
-$COINAGE riff --root rivet --note "riveting + metal"         # roots: about 60 variants, all sent to the slop judge
+$COINAGE riff Tallywick Tallystick --note "what they said"   # whole names: shortlisted, measured, used as seeds
+$COINAGE riff --root tally --note "tally sticks + keeping tally"         # roots: about 60 variants, all sent to the slop judge
 ```
 
 ### 2. Baseline (predictability)
@@ -105,8 +105,8 @@ to pick 2–3, name any sample they like, and add a direction of their own if no
 
 ```
 $COINAGE directions pick 2 5                           # replaces any earlier choice
-$COINAGE directions add "robot theatre: AI voices as a mechanical cast"   # user's own; chosen at once
-$COINAGE riff Tin Troupe                               # sample names the user liked
+$COINAGE directions add "hand ledger: old crafts of keeping accounts"   # user's own; chosen at once
+$COINAGE riff Tallystick                               # sample names the user liked
 $COINAGE brief > <inputs>/brief.json                   # generators read the chosen directions from here
 ```
 
@@ -194,7 +194,7 @@ When the user narrows to 3-5 finalists, give them the human test kit: phone test
 and a bad-meaning check. Models cannot run these; people can, in about an hour.
 
 ```
-$COINAGE testkit                 # favorites and shortlist by default, or name them: testkit Rivetron Ghostlight
+$COINAGE testkit                 # favorites and shortlist by default, or name them: testkit Tallywick Tallystick
 ```
 
 Send the file it writes (`testkit.md` in the project folder). When results come back, record them with
@@ -212,11 +212,11 @@ reject 7 too_literal: sounds like a feature"
 $COINAGE evolve
 ```
 
-Listen for riffs in feedback. "Rivet is a good root" or "I kinda like Rivetron" are the strongest signals the user
+Listen for riffs in feedback. "Tally is a good root" or "I kinda like Tallywick" are the strongest signals the user
 gives. Store them with `riff` (and `riff --root`) before `evolve`, and favorite any whole name they coined. If the
 user's comments point to a new territory ("make it very robot-themed"), add it with `directions add`.
 
-Feedback often shows the brief was off, not just the names ("none of these feel like narration"). When it does,
+Feedback often shows the brief was off, not just the names ("none of these feel calm"). When it does,
 update the brief before evolving, then rewrite `<inputs>/brief.json` so agents read the new version:
 
 ```

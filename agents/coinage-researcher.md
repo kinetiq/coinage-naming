@@ -37,7 +37,7 @@ Write exactly this JSON to `write_results_to`:
 ```json
 {"model": "<your model name>", "results": [
   {"id": 12, "findings": [
-    {"kind": "product", "finding": "Thundersheet Audio sells a hardware thunder sheet for theatres.",
+    {"kind": "product", "finding": "Tallystick Ltd is a small bookkeeping firm in Leeds.",
      "risk": "low", "source_url": "https://example.com", "verified": true}
   ]}
 ]}

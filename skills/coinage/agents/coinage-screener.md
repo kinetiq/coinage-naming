@@ -13,15 +13,15 @@ Input: the prompt gives a batch file path. It holds the brief and `items` `{id, 
 `write_results_to`.
 
 First, judge `already_found`. Code found those facts but cannot tell whether they matter. For each App Store hit,
-decide whether its category is close to this product: same audience or same function. For an audio drama tool,
-anything about voice, audio, podcasts, storytelling, books or creator tools is close; a war game or a bank is not.
+decide whether its category is close to this product: same audience or same function. For a budgeting app,
+anything about money, banking, invoices, taxes or freelancer tools is close; a war game or a bakery is not.
 A close product with the same name is `high`. Report your judgment of each relevant hit as a finding.
 
 Then run two searches per name. Keep them broad; narrow queries miss real collisions:
 1. `"<name>" app` (or `"<name>" software` for non-app products).
-2. `"<name>"` plus one broad word for the product's field from the brief (for example `"Pindrop" voice`, not
-   `"Pindrop" audio drama app`). Big companies in neighboring fields count: a voice-security company named Pindrop
-   is a collision for an AI voice product.
+2. `"<name>"` plus one broad word for the product's field from the brief (for example `"Mint" money`, not
+   `"Mint" budgeting app for designers`). Big companies in neighboring fields count: a personal-finance app named
+   Mint is a collision for any budgeting product.
 
 Risk:
 - `high`: a product or company with the same or near-same name in the same or a close category.
@@ -38,7 +38,7 @@ Write exactly this JSON to `write_results_to`:
 ```json
 {"model": "<your model name>", "results": [
   {"id": 12, "findings": [
-    {"kind": "product", "finding": "Earful: AI for Podcasts, an iOS podcast app.", "risk": "high",
+    {"kind": "product", "finding": "Tallywick: Expense Tracker, an iOS budgeting app.", "risk": "high",
      "source_url": "https://...", "verified": true}
   ]}
 ]}

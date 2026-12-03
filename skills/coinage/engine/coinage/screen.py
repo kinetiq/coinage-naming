@@ -1,6 +1,6 @@
 """Early collision screen: cheap checks before names get polished.
 
-In the first real project most high scorers died at full research (Lyrebird, Earful, Kotodama, Pindrop) after
+In the first real project most high scorers died at full research after
 scoring, domain checks and critique had already been spent on them. The screen runs right after scoring:
 
 1. Code, free: Apple's public App Store search and the exact .com status from the domain checks.
@@ -75,7 +75,7 @@ def appstore_findings(name: str) -> list[dict] | None:
             continue
         ratings = int(app.get("userRatingCount") or 0)
         # Code never says "high": it cannot judge category relevance (a war game called Armchair Commander should
-        # not sink Armchair for an audio app). It hands the facts to the screener agent, which can.
+        # not sink Armchair for a budgeting app). It hands the facts to the screener agent, which can.
         risk = "medium" if where == "lead" else "low"
         popular = " popular;" if ratings >= POPULAR_RATINGS else ""
         out.append({

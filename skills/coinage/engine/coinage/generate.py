@@ -162,7 +162,7 @@ def truncation(words: list[dict], rng: random.Random) -> list[Draft]:
 
 
 def compound(words: list[dict], n: int, rng: random.Random) -> list[Draft]:
-    """Two short real words joined: the 'Thundersheet' move."""
+    """Two short real words joined: the 'Tallystick' move."""
     short = [w for w in words if 3 <= len(normalize(w["word"])) <= 7 and " " not in w["word"]]
     out: list[Draft] = []
     if len(short) < 2:

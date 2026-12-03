@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 );
 CREATE TABLE IF NOT EXISTS direction (
     id INTEGER PRIMARY KEY,
-    label TEXT NOT NULL UNIQUE,        -- short handle, e.g. "robot theatre"
+    label TEXT NOT NULL UNIQUE,        -- short handle, e.g. "hand ledger"
     idea TEXT NOT NULL,                -- one sentence: what names in this direction do
     samples_json TEXT DEFAULT '[]',    -- example names shown to the user
     fit TEXT DEFAULT '',               -- why it suits the brief
@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS direction (
 );
 CREATE TABLE IF NOT EXISTS riff (
     id INTEGER PRIMARY KEY,
-    text TEXT NOT NULL UNIQUE,         -- a root ("rivet") or a whole name the user offered ("Rivetron")
+    text TEXT NOT NULL UNIQUE,         -- a root ("tally") or a whole name the user offered ("Tallywick")
     kind TEXT NOT NULL,                -- root / name
     note TEXT DEFAULT '',
     round INTEGER NOT NULL,

@@ -33,7 +33,7 @@ Directions and seeds:
 Rules:
 - Read the baseline names. Do not produce them, near-spellings of them, or names in the same pattern.
 - Banned moves: tacking -ly, -ify, -io, -hub, -verse, -flow, -labs, -AI onto a word; stacking two literal category
-  words ("ScriptVoice"); aspirational filler (Elevate, Thrive, Summit, Apex); fake-Latin luxury (Lumina, Aurora,
+  words ("CashBudget"); aspirational filler (Elevate, Thrive, Summit, Apex); fake-Latin luxury (Lumina, Aurora,
   Veritas); dropped-vowel spelling (Flickr style); random capitals.
 - Each name needs a reason to exist that a founder would repeat proudly. If the only reason is "it sounds techy", cut it.
 - Variety: no more than 3 names from the same root or ending.
@@ -44,8 +44,8 @@ Write the output file with exactly this JSON shape:
 
 ```json
 {"generator": "agent:<strategy>", "candidates": [
-  {"name": "Thundersheet", "strategy": "dictionary", "sources": ["thunder sheet"], "direction": "radio craft",
-   "rationale": "The metal sheet radio crews shook to make thunder: hand-made sound, now in software."}
+  {"name": "Tallystick", "strategy": "dictionary", "sources": ["tally stick"], "direction": "hand ledger",
+   "rationale": "The notched stick people split to record a debt, so both sides kept the same count."}
 ]}
 ```
 

@@ -35,8 +35,8 @@ first, and run synonyms, antonyms, free associations and other-language equivale
 Rules:
 - At least 12 entries per category (at least 25 in `positioning` when the brief has one); at least 40 entries in
   `far`, `archaic`, `classical`, `foreign` combined.
-- Prefer specific, concrete, surprising words over abstract ones. "tremolo", "bellows", "thunder sheet" beat
-  "sound", "audio", "voice".
+- Prefer specific, concrete, surprising words over abstract ones. "tally stick", "abacus", "strongbox" beat
+  "money", "finance", "savings".
 - Skip words in the brief's undesired list and the generic startup words: nova, nexus, quantum, zen, spark, pulse,
   vibe, apex, zenith, aura, echo, lumina, aether, ember, haven, synergy, elevate.
 - Do not invent meanings or etymologies. If you are unsure about a foreign word or root, check it with WebSearch or
@@ -48,9 +48,9 @@ Write the output file with exactly this JSON shape:
 
 ```json
 {"words": [
-  {"word": "tremolo", "meaning": "a wavering effect in music or voice", "origin": "Italian, from tremare 'to tremble'",
-   "language": "it", "pronunciation": "TREM-uh-loh", "category": "jargon", "distance": 2,
-   "note": "conveys performance and tension"}
+  {"word": "pecunia", "meaning": "money, wealth", "origin": "Latin, from pecus 'cattle', an early measure of wealth",
+   "language": "la", "pronunciation": "peh-KOO-nee-uh", "category": "classical", "distance": 2,
+   "note": "money with an old, earthy root"}
 ]}
 ```
 
