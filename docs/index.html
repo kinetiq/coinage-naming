@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coinage: names that aren't slop</title>
+<meta name="description" content="Coinage is a naming plugin for Claude Code. It generates thousands of names, throws out the formulaic ones, scores the rest blind and checks domains against the real registries.">
+<link rel="icon" href="brand/coin-icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Space+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --green: #0B3D2E; --green-deep: #082E22; --paper: #F2EAD3; --engraving: #B9AE8A;
+    --orange: #FF5A1F; --ink: #062018;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--green); color: var(--paper); font: 15px/1.65 'Space Mono', monospace; }
+  a { color: var(--orange); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+  .wm { font-family: 'Pirata One', serif; line-height: 1; white-space: nowrap; color: var(--paper); text-decoration: none; }
+  .wm img { display: inline-block; width: .62em; height: .65em; vertical-align: -0.03em; margin: 0 .01em 0 -.04em; }
+  .label { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--engraving); }
+
+  nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 0; border-bottom: 1px solid rgba(185,174,138,.35); }
+  nav .wm { font-size: 34px; }
+  nav .links { display: flex; gap: 22px; flex-wrap: wrap; font-size: 13px; }
+  nav .links a { color: var(--paper); text-decoration: none; }
+  nav .links a:hover { color: var(--orange); }
+
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: center; padding: 72px 0 64px; }
+  .hero .wm { font-size: clamp(76px, 12vw, 150px); }
+  .hero p.lede { font-size: 18px; max-width: 34em; margin: 22px 0 28px; }
+  .hero .coin { justify-self: center; width: min(320px, 70vw); }
+  .btn { display: inline-block; background: var(--orange); color: var(--ink); border-radius: 999px; padding: 11px 22px; font-weight: 700; text-decoration: none; }
+  .btn.ghost { background: transparent; color: var(--paper); border: 1px solid var(--engraving); }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  section { padding: 56px 0; border-top: 1px solid rgba(185,174,138,.35); }
+  h2 { font-family: 'Pirata One', serif; font-weight: 400; font-size: clamp(40px, 6vw, 56px); line-height: 1; margin: 0 0 18px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  .intro { max-width: 44em; font-size: 16px; }
+
+  .slop { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
+  .slop span { border: 1px dashed var(--engraving); border-radius: 999px; padding: 6px 14px; text-decoration: line-through; text-decoration-color: var(--orange); text-decoration-thickness: 2px; }
+
+  ol.steps { list-style: none; padding: 0; margin: 28px 0 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 64px 1fr; gap: 18px; padding: 18px 0; border-top: 1px solid rgba(185,174,138,.25); }
+  ol.steps li::before { content: counter(s); font-family: 'Pirata One', serif; font-size: 44px; line-height: 1; color: var(--engraving); }
+  ol.steps p { margin: 4px 0 0; }
+  .tag { display: inline-block; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; border-radius: 999px; padding: 1px 9px; margin-left: 8px; vertical-align: 2px; }
+  .tag.you { border: 1px solid var(--orange); color: var(--orange); }
+  .tag.code { border: 1px solid var(--paper); color: var(--paper); }
+  .tag.agent { background: var(--engraving); color: var(--ink); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+  .legend .tag { margin: 0 6px 0 0; }
+
+  .measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 24px; }
+  .card { background: var(--green-deep); border: 1px solid rgba(185,174,138,.35); border-radius: 12px; padding: 18px; }
+  .card p { margin: 0; font-size: 14px; }
+
+  .ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 24px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 20px; }
+  th { text-align: left; font-weight: 400; color: var(--engraving); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 10px; }
+  td { padding: 12px 10px; border-top: 1px solid rgba(185,174,138,.25); vertical-align: top; }
+  td code { color: var(--paper); }
+  .never { margin-top: 22px; }
+
+  pre { position: relative; background: var(--green-deep); border: 1px solid rgba(185,174,138,.35); border-radius: 12px; padding: 16px 18px; overflow-x: auto; margin: 12px 0 20px; }
+  pre code { font: 14px/1.6 'Space Mono', monospace; color: var(--paper); }
+  .copy { position: absolute; top: 10px; right: 10px; background: transparent; color: var(--engraving); border: 1px solid rgba(185,174,138,.5); border-radius: 999px; font: 12px 'Space Mono', monospace; padding: 2px 10px; cursor: pointer; }
+  .copy:hover { color: var(--orange); border-color: var(--orange); }
+
+  ul.plain { padding-left: 20px; margin: 12px 0 0; }
+  ul.plain li { margin-bottom: 8px; }
+
+  footer { border-top: 1px solid rgba(185,174,138,.35); padding: 28px 0 48px; font-size: 13px; color: var(--engraving); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+  footer .wm { font-size: 28px; }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; padding-top: 48px; }
+    .hero .coin { order: -1; width: 180px; justify-self: start; }
+    nav .links { display: none; }
+    ol.steps li { grid-template-columns: 40px 1fr; }
+    ol.steps li::before { font-size: 34px; }
+    table, tbody, tr, td { display: block; }
+    tr:first-child { display: none; }
+    tr { padding: 12px 0; border-top: 1px solid rgba(185,174,138,.25); }
+    td { border: 0; padding: 2px 0; }
+    td:first-child { font-weight: 700; }
+    td code { overflow-wrap: anywhere; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav>
+    <a class="wm" href="#">C<img src="brand/coin-icon.svg" alt="o">inage</a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#ideas">Ideas</a>
+      <a href="#network">What it connects to</a>
+      <a href="#install">Install</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <div class="wm">C<img src="brand/coin-icon.svg" alt="o">inage</div>
+      <p class="lede">A naming plugin for Claude Code. It makes thousands of names, throws out the formulaic ones, scores the rest blind, and checks domains against the real registries.</p>
+      <div class="ctas"><a class="btn" href="#install">Install it</a><a class="btn ghost" href="https://github.com/kinetiq/coinage-naming">View on GitHub</a></div>
+    </div>
+    <img class="coin" src="brand/coin.svg" alt="A coin with a skeptical face wearing a monocle. The rim reads E PLURIBUS NOMEN.">
+  </header>
+
+  <section id="why">
+    <h2>Names that aren't slop.</h2>
+    <p class="intro">Ask a model to name your product and you get names like these. So does everyone else who asks.</p>
+    <div class="slop"><span>Lumina</span><span>Narratify</span><span>VoiceForge</span></div>
+    <p class="intro">Coinage treats naming as a search problem. Code generates thousands of candidates. Separate agents throw out the formulaic ones, score the rest without knowing where they came from, and research the shortlist. Each round learns from what you liked and what you rejected.</p>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="intro">A standard run makes about 4,000 names, judges 600, scores 250 and checks domains for the top 40. It uses 25 to 35 agent calls, and most of them run on small, fast models.</p>
+    <div class="legend"><span><span class="tag you">you</span>you decide</span><span><span class="tag code">code</span>Python, no AI</span><span><span class="tag agent">agent</span>a Claude subagent</span></div>
+    <ol class="steps">
+      <li><div><h3>Brief <span class="tag you">you</span></h3><p>You start with one positioning line: who it's for, what it is, and how it differs. Then a short interview covers names you admire, names you hate and your domain rules.</p></div></li>
+      <li><div><h3>Baseline <span class="tag agent">agent</span></h3><p>Three throwaway agents name your product the lazy way. Their answers become the baseline. Anything close to them later counts as predictable.</p></div></li>
+      <li><div><h3>Lexicon <span class="tag agent">agent</span><span class="tag code">code</span></h3><p>An agent builds a list of about 200 words, roots and references around your product, many of them far from the obvious. Code cuts them into sound fragments.</p></div></li>
+      <li><div><h3>Directions <span class="tag agent">agent</span><span class="tag you">you</span></h3><p>A scout agent proposes 6 to 8 naming territories with sample names. You pick two or three, or add your own, before anything runs at volume.</p></div></li>
+      <li><div><h3>Generate <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>Code recombines fragments, blends words and mutates names by the thousand. Separate agents, each with one strategy, add names built from metaphor, odd pairings, real roots and sound.</p></div></li>
+      <li><div><h3>Filter and slop gate <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>Code drops names that are hard to say, banned patterns and sound-alikes. A cheap triage agent keeps the best few machine-made names. Then a slop judge cuts the formula names: startup suffixes, fake Latin, forced blends.</p></div></li>
+      <li><div><h3>Blind scoring <span class="tag agent">agent</span><span class="tag code">code</span></h3><p>Scorers see only the brief, the rubric and a shuffled list of names. They rate memorability, sound, distinctiveness, meaning, the phone test and four more criteria. Code computes the weighted totals.</p></div></li>
+      <li><div><h3>Domains <span class="tag code">code</span></h3><p>Code checks the top names against the registries with RDAP, WHOIS and DNS. A result is "likely available," "registered," "parked" or "for sale." A failed lookup is "unknown," never "available."</p></div></li>
+      <li><div><h3>Screen and research <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>A free App Store check and a quick web screen drop names that are already taken. A researcher looks deeper at the survivors and cites its sources. A critic then reviews the top 10 to 15 and spells out the trade-offs.</p></div></li>
+      <li><div><h3>Review and evolve <span class="tag you">you</span><span class="tag code">code</span></h3><p>You get a ranked table and a review page. Mark favorites and rejects, with reasons. The next round mutates and recombines what you liked, and spends a quarter of its budget on fresh ideas. For the final 3 to 5 names, a test kit walks you through testing them with real people.</p></div></li>
+    </ol>
+
+    <h3 style="margin-top:36px">Five scores, kept separate</h3>
+    <div class="measures">
+      <div class="card"><h3>Creative</h3><p>The weighted rubric score, 0 to 100.</p></div>
+      <div class="card"><h3>Slop</h3><p>How formulaic a name is. Higher is worse.</p></div>
+      <div class="card"><h3>Taste</h3><p>How close it is to your favorites and how far from your rejects.</p></div>
+      <div class="card"><h3>Availability</h3><p>Domain results against your rules.</p></div>
+      <div class="card"><h3>Collision</h3><p>Risk from existing brands and apps: none, low, medium or high.</p></div>
+    </div>
+    <p class="intro" style="margin-top:16px">Coinage never merges these into one score. You can always see why a name ranks where it does.</p>
+  </section>
+
+  <section id="ideas">
+    <h2>Ideas it borrows</h2>
+    <p class="intro">Most of Coinage is old advice, applied with more patience than a person has.</p>
+    <div class="ideas">
+      <div class="card"><h3>Positioning comes first</h3><p>From Arielle Jackson's naming guide in First Round Review. Coinage takes the positioning line, the timelessness test, the phone test and the finalist test kit from it. <a href="https://review.firstround.com/how-to-pick-company-name/">Read the article</a>.</p></div>
+      <div class="card"><h3>Predictable means slop</h3><p>If several isolated agents come up with the same name, any model will. Coinage asks for the lazy answers on purpose, then penalizes anything close to them.</p></div>
+      <div class="card"><h3>Judge blind</h3><p>Scorers never learn which strategy or agent made a name. A clever origin story can't raise a score.</p></div>
+      <div class="card"><h3>Pick a direction early</h3><p>The scout step lets you steer before thousands of names exist. It's cheaper to change course after 20 names than after 4,000.</p></div>
+      <div class="card"><h3>Evolve, but keep exploring</h3><p>Each round breeds new names from your favorites, the way a genetic algorithm does. A fixed share of every round goes to unrelated ideas, so the search doesn't get stuck on your first instinct.</p></div>
+      <div class="card"><h3>Ask the registry</h3><p>Domain checks use RDAP, the registries' own lookup service, found through <a href="https://data.iana.org/rdap/">IANA's list</a>. The WHOIS fallback borrows ideas from <a href="https://github.com/samshennan/thingsmith">Thingsmith</a> (MIT).</p></div>
+    </div>
+  </section>
+
+  <section id="network">
+    <h2>What it connects to</h2>
+    <p class="intro">Claude reads your brief, like anything else you type in Claude Code. Beyond that, Coinage sends only candidate names and domain names. Your project files stay on your computer.</p>
+    <table>
+      <tr><th>Service</th><th>What Coinage sends</th><th>Why</th></tr>
+      <tr><td>IANA (<code>data.iana.org</code>, <code>whois.iana.org</code>)</td><td>A top-level domain, such as <code>.app</code></td><td>Finds the registry that runs each domain ending.</td></tr>
+      <tr><td>Domain registries (RDAP and WHOIS servers, such as <code>rdap.verisign.com</code>)</td><td>A candidate domain, such as <code>example.com</code></td><td>Checks whether the domain is registered.</td></tr>
+      <tr><td>Public DNS (<code>1.1.1.1</code>, <code>8.8.8.8</code>)</td><td>A candidate domain</td><td>Checks whether a registered domain is in use or parked.</td></tr>
+      <tr><td>Apple App Store search (<code>itunes.apple.com</code>)</td><td>A candidate name</td><td>Finds apps that already use the name.</td></tr>
+      <tr><td>Web search, through Claude's own search tool</td><td>A candidate name and its category</td><td>Finds brands, products and trademarks that already use the name.</td></tr>
+    </table>
+    <ul class="plain never">
+      <li>Coinage never contacts a candidate's own website. That keeps your antivirus quiet when a parked domain sits on a bad server.</li>
+      <li>Projects are saved in <code>~/.coinage/projects/</code> on your computer. Set <code>COINAGE_HOME</code> to move them. Coinage deletes nothing, rejected names included.</li>
+      <li>Coinage has no account, no telemetry and no server of its own.</li>
+    </ul>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p class="intro">You need Claude Code and Python 3.10 or newer. Coinage uses only the Python standard library, so there is nothing to <code>pip install</code>. In Claude Code, run:</p>
+    <pre><code>/plugin marketplace add kinetiq/coinage-naming
+/plugin install coinage@coinage-naming</code><button class="copy" type="button">copy</button></pre>
+    <p class="intro">Restart Claude Code, then describe what you're naming:</p>
+    <pre><code>/coinage a budgeting app for freelance designers</code><button class="copy" type="button">copy</button></pre>
+    <p class="intro">You can also just ask Claude for name ideas. If another plugin already uses <code>/coinage</code>, type <code>/coinage:coinage</code>.</p>
+
+    <h3 style="margin-top:32px">Limits</h3>
+    <ul class="plain">
+      <li>Domain results are evidence, not a guarantee. Confirm the price and availability at a registrar.</li>
+      <li>Collision research is a first screen, not legal clearance. Talk to a trademark lawyer before you launch.</li>
+      <li>The pronunciation and spelling checks are tuned for English.</li>
+      <li>Coinage runs local Python and makes network lookups, so it works best in Claude Code on your own computer.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a class="wm" href="#">C<img src="brand/coin-icon.svg" alt="o">inage</a>
+    <span>MIT license · <a href="https://github.com/kinetiq/coinage-naming">GitHub</a> · <a href="brand/brand.html">Brand sheet</a></span>
+  </footer>
+
+</div>
+<script>
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard.writeText(b.previousElementSibling.textContent).then(() => {
+      b.textContent = 'copied';
+      setTimeout(() => { b.textContent = 'copy'; }, 1500);
+    });
+  }));
+</script>
+</body>
+</html>

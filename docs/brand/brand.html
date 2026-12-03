@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coinage brand sheet</title>
+<link rel="icon" href="coin-icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Space+Mono:wght@400;700&display=swap">
+<style>
+  :root {
+    --green: #0B3D2E;
+    --green-deep: #082E22;
+    --paper: #F2EAD3;
+    --engraving: #B9AE8A;
+    --orange: #FF5A1F;
+    --ink: #062018;
+    --white: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--green); color: var(--paper); font: 15px/1.6 'Space Mono', monospace; }
+  main { max-width: 1040px; margin: 0 auto; padding: 56px 32px 80px; }
+  h2 { font-family: 'Pirata One', serif; font-weight: 400; font-size: 40px; line-height: 1; margin: 64px 0 20px; }
+  .label { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--engraving); }
+  .wm { font-family: 'Pirata One', serif; line-height: 1; white-space: nowrap; color: var(--paper); }
+  .wm img { display: inline-block; width: .62em; height: .65em; vertical-align: -0.03em; margin: 0 .01em 0 -.04em; }
+  .hero { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 48px 0 24px; border-bottom: 1px solid var(--engraving); }
+  .hero .wm { font-size: clamp(72px, 16vw, 168px); }
+  .tagline { font-size: 18px; }
+  .btn { display: inline-block; background: var(--orange); color: var(--ink); border-radius: 999px; padding: 10px 20px; font-weight: 700; text-decoration: none; }
+  .grid { display: grid; gap: 20px; }
+  .two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .panel { border: 1px solid var(--engraving); border-radius: 12px; padding: 24px; }
+  .panel.light { background: var(--paper); color: var(--green); border-color: var(--paper); }
+  .panel.light .wm { color: var(--green); }
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 260px; }
+  .sizes { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+  .sizes figure { margin: 0; text-align: center; }
+  .sizes figcaption { font-size: 12px; color: var(--engraving); margin-top: 6px; }
+  .swatches { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .sw { border-radius: 12px; overflow: hidden; border: 1px solid var(--engraving); }
+  .sw .chip { height: 96px; border-bottom: 1px solid var(--engraving); }
+  .sw .info { padding: 12px 14px; font-size: 13px; }
+  .sw b { display: block; font-size: 15px; }
+  .type-sample { font-family: 'Pirata One', serif; font-size: 64px; line-height: 1.05; margin: 8px 0 4px; }
+  .mono-sample { font-size: 22px; margin: 8px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 10px 8px; border-top: 1px solid rgba(185,174,138,.4); vertical-align: baseline; }
+  td:first-child { color: var(--engraving); width: 140px; }
+  ul.rules { padding-left: 20px; margin: 0; }
+  ul.rules li { margin-bottom: 8px; }
+  a { color: var(--orange); }
+  footer { margin-top: 72px; font-size: 12px; color: var(--engraving); }
+</style>
+</head>
+<body>
+<main>
+
+  <section class="hero">
+    <div class="label">Brand sheet, v1</div>
+    <div class="wm">C<img src="coin.svg" alt="o">inage</div>
+    <div class="tagline">Names that aren't slop.</div>
+    <a class="btn" href="#">Start naming</a>
+  </section>
+
+  <h2>The coin</h2>
+  <div class="grid two">
+    <div class="panel center">
+      <img src="coin.svg" width="240" height="252" alt="The Coinage coin">
+      <div class="label">Full coin, 96 px and up</div>
+    </div>
+    <div class="panel">
+      <p>A skeptical banker inspects your names through a monocle. The rim reads
+        <strong>E PLURIBUS NOMEN</strong>: "out of many, one name." This is a parody of "E pluribus unum" on US coins.</p>
+      <div class="sizes">
+        <figure><img src="coin-icon.svg" width="64" height="67" alt=""><figcaption>64 px</figcaption></figure>
+        <figure><img src="coin-icon.svg" width="32" height="34" alt=""><figcaption>32 px</figcaption></figure>
+        <figure><img src="coin-icon.svg" width="16" height="17" alt=""><figcaption>16 px</figcaption></figure>
+      </div>
+      <p class="label" style="margin-top:16px">Icon version: no rim text, no chain, thicker lines</p>
+    </div>
+  </div>
+
+  <h2>The wordmark</h2>
+  <div class="grid two">
+    <div class="panel center">
+      <div class="wm" style="font-size:88px">C<img src="coin-icon.svg" alt="o">inage</div>
+      <div class="label">On greenback</div>
+    </div>
+    <div class="panel light center">
+      <div class="wm" style="font-size:88px">C<img src="coin-icon.svg" alt="o">inage</div>
+      <div class="label" style="color:var(--green)">On paper</div>
+    </div>
+  </div>
+
+  <h2>Colors</h2>
+  <div class="grid swatches">
+    <div class="sw"><div class="chip" style="background:#0B3D2E"></div><div class="info"><b>Greenback</b>#0B3D2E<br>Page background</div></div>
+    <div class="sw"><div class="chip" style="background:#F2EAD3"></div><div class="info"><b>Paper</b>#F2EAD3<br>Coin, wordmark, text</div></div>
+    <div class="sw"><div class="chip" style="background:#B9AE8A"></div><div class="info"><b>Engraving</b>#B9AE8A<br>Coin edge, rules, labels</div></div>
+    <div class="sw"><div class="chip" style="background:#FF5A1F"></div><div class="info"><b>Signal orange</b>#FF5A1F<br>Buttons, links, highlights</div></div>
+    <div class="sw"><div class="chip" style="background:#062018"></div><div class="info"><b>Ink</b>#062018<br>Text on orange</div></div>
+    <div class="sw"><div class="chip" style="background:#082E22"></div><div class="info"><b>Deep green</b>#082E22<br>Cards, code blocks</div></div>
+  </div>
+  <table style="margin-top:20px">
+    <tr><td>Contrast</td><td>Paper on greenback is 10:1. Ink on orange is 5:1. Orange on greenback is about 4:1, so use it for large text, buttons and underlined links only.</td></tr>
+  </table>
+
+  <h2>Type</h2>
+  <div class="grid two">
+    <div class="panel">
+      <div class="label">Display: Pirata One</div>
+      <div class="type-sample">Names that aren't slop.</div>
+      <p>Use for the wordmark and headings of 32 px and up. Do not use for body text or all-caps text.</p>
+    </div>
+    <div class="panel">
+      <div class="label">Body and UI: Space Mono</div>
+      <div class="mono-sample">Thousands of candidates. Formula names thrown out.</div>
+      <p>Use for body text, buttons, labels, tables and code. Regular for text, bold for buttons.</p>
+    </div>
+  </div>
+  <table style="margin-top:20px">
+    <tr><td>H1</td><td><span style="font-family:'Pirata One';font-size:56px;line-height:1">Pirata One 56</span></td></tr>
+    <tr><td>H2</td><td><span style="font-family:'Pirata One';font-size:40px;line-height:1">Pirata One 40</span></td></tr>
+    <tr><td>Body</td><td>Space Mono 15 / 1.6</td></tr>
+    <tr><td>Label</td><td><span class="label">Space Mono 12, caps, 2 px tracking</span></td></tr>
+  </table>
+
+  <h2>Rules</h2>
+  <ul class="rules">
+    <li>Show the rim text only when the coin is 96 px or larger. Below that, use the icon version.</li>
+    <li>Inside the wordmark, the coin is the "o". Do not put a C on it.</li>
+    <li>Keep space around the wordmark equal to the coin's width.</li>
+    <li>Use orange for one action per screen. Do not use it as a background.</li>
+    <li>Do not recolor the coin. It is paper with engraving edges on every background.</li>
+  </ul>
+
+  <footer>Coinage Naming. Fonts: Pirata One and Space Mono (SIL Open Font License).</footer>
+</main>
+</body>
+</html>

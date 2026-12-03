@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" role="img" aria-label="Coinage coin: a skeptical face with a monocle, rim text E PLURIBUS NOMEN">
+  <defs>
+    <path id="rim-top" d="M34 100 A66 66 0 0 1 166 100"/>
+    <path id="rim-bottom" d="M24 100 A76 76 0 0 0 176 100"/>
+  </defs>
+  <circle cx="100" cy="110" r="88" fill="#B9AE8A"/>
+  <circle cx="100" cy="100" r="88" fill="#F2EAD3"/>
+  <circle cx="100" cy="100" r="83" fill="none" stroke="#B9AE8A" stroke-width="5" stroke-dasharray="1.2 2.4"/>
+  <circle cx="100" cy="100" r="58" fill="none" stroke="#B9AE8A" stroke-width="1.5"/>
+  <text font-family="Space Mono, monospace" font-size="14" letter-spacing="2" fill="#0B3D2E"><textPath href="#rim-top" startOffset="50%" text-anchor="middle">E PLURIBUS NOMEN</textPath></text>
+  <text font-size="13" letter-spacing="8" fill="#0B3D2E"><textPath href="#rim-bottom" startOffset="50%" text-anchor="middle">★★★★★</textPath></text>
+  <g fill="none" stroke="#0B3D2E" stroke-linecap="round">
+    <path d="M64 95 L92 93" stroke-width="7"/>
+    <path d="M64 81 L92 87" stroke-width="5"/>
+    <path d="M84 130 H110" stroke-width="5"/>
+    <circle cx="122" cy="94" r="20" stroke-width="3.5"/>
+    <path d="M136 108 Q150 125 140 148" stroke-width="2" stroke-dasharray="3 3"/>
+  </g>
+  <circle cx="122" cy="94" r="13" fill="#FFFFFF" stroke="#0B3D2E" stroke-width="4"/>
+  <circle cx="127" cy="96" r="6" fill="#0B3D2E"/>
+</svg>
