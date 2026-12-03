@@ -58,8 +58,9 @@ Keep the user posted with one short line per stage. Show counts, not file dumps.
 
 ### 1. Brief
 
-Read `${CLAUDE_SKILL_DIR}/references/brief.md`. Run the short interview it describes, infer the rest and show the
-assumptions. Write `brief.json` (and `config.json` if anything differs from defaults) in a temp folder, then:
+Read `${CLAUDE_SKILL_DIR}/references/brief.md`. Start with positioning: agree on a positioning statement and a
+plain-language "bar test" line with the user before any naming questions. Then run the short interview it
+describes, infer the rest and show the assumptions. Write `brief.json` (and `config.json` if anything differs from defaults) in a temp folder, then:
 
 ```
 $COINAGE init --brief <brief.json> [--config <config.json>]
@@ -188,6 +189,16 @@ feedback. The user can mark names on the page and paste its "Copy feedback" bloc
 "favorite 12 and 40, reject 7 as too literal".
 
 Keep the five measures separate in everything you show: creative, slop, taste, availability, collision.
+
+When the user narrows to 3-5 finalists, give them the human test kit: phone test, blind reaction, next-day recall
+and a bad-meaning check. Models cannot run these; people can, in about an hour.
+
+```
+$COINAGE testkit                 # favorites and shortlist by default, or name them: testkit Rivetron Ghostlight
+```
+
+Send the file it writes (`testkit.md` in the project folder). When results come back, record them with
+`feedback` note lines.
 
 ### 10. Feedback and the next round
 

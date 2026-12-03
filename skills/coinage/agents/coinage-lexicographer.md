@@ -12,8 +12,13 @@ Input: the prompt gives a brief file path and an output path. Read the brief fir
 
 Build 180 to 260 entries spread across these categories (use these exact category values):
 
+Start with the brief's `positioning` and `bar_test` (if present). Take every meaningful word in them, nouns and verbs
+first, and run synonyms, antonyms, free associations and other-language equivalents off each one. These go in the
+`positioning` category. This warm-up often finds the best roots: "maven" came from running "expert" this way.
+
 | category | what to find |
 |---|---|
+| positioning | synonyms, antonyms, free associations and other-language words for the positioning's own words |
 | core | direct synonyms and the trade's own terms |
 | adjacent | words from neighboring industries and disciplines |
 | experience | emotions, sensations and moments the user lives through |
@@ -28,7 +33,8 @@ Build 180 to 260 entries spread across these categories (use these exact categor
 | far | concepts several steps away from the product that still connect by a thread |
 
 Rules:
-- At least 12 entries per category; at least 40 entries in `far`, `archaic`, `classical`, `foreign` combined.
+- At least 12 entries per category (at least 25 in `positioning` when the brief has one); at least 40 entries in
+  `far`, `archaic`, `classical`, `foreign` combined.
 - Prefer specific, concrete, surprising words over abstract ones. "tremolo", "bellows", "thunder sheet" beat
   "sound", "audio", "voice".
 - Skip words in the brief's undesired list and the generic startup words: nova, nexus, quantum, zen, spark, pulse,

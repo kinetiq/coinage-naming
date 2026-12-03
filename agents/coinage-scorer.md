@@ -15,7 +15,8 @@ For each name, score every rubric criterion as an integer 0 to 10, from the poin
 - 5 is typical for the category. 9–10 is rare and needs a clear reason in your head.
 - Use the full range. If every name gets 6–7, you are not discriminating.
 - `distinctiveness` is about the competitors and common naming habits in this category.
-- `spellability`: imagine hearing it once on a podcast, then typing it.
+- `spellability`: imagine hearing it once on a sales call, then typing it. Could it be misheard as another word?
+- `timelessness`: would a listener in 2040 guess the year it was named? Trend-of-the-moment names score low.
 - `taste` (if present) shows what this user liked and rejected. Lean toward their taste on `emotion` and
   `resonance` only.
 
@@ -26,7 +27,7 @@ Write exactly this JSON to `write_results_to`:
 ```json
 {"model": "<your model name>", "results": [
   {"id": 12, "memorability": 7, "phonetic": 8, "distinctiveness": 6, "resonance": 7,
-   "spellability": 9, "extensibility": 6, "emotion": 6, "visual": 7}
+   "spellability": 9, "extensibility": 6, "emotion": 6, "timelessness": 7, "visual": 7}
 ]}
 ```
 

@@ -66,7 +66,10 @@ extensibility 10, emotion 10, visual 5. Configurable per project.
 
 ## Pipeline
 
-1. Brief: skill interviews, writes `brief.json`, `coinage init`.
+1. Brief: positioning statement and a plain-language "bar test" line come first, then the interview; the skill
+   writes `brief.json` and runs `coinage init`. The lexicographer mines the positioning's own words (synonyms,
+   antonyms, associations, other languages). Positioning-first, the timelessness criterion, the phone test and
+   the finalist test kit come from Arielle Jackson's First Round naming guide.
 2. Baseline: 3 isolated cheap subagents name the product cold. Their names become the project's slop baseline,
    the concrete answer to "would several models predictably generate this?"
 3. Lexicon: lexicographer agent writes a lexicon JSON across the brief's categories; `coinage lexicon import`.
@@ -97,6 +100,8 @@ extensibility 10, emotion 10, visual 5. Configurable per project.
 11. Critic: a stronger model reviews the top 10–15 with trade-offs.
 12. Review: `coinage review` writes review.html; user favorites/rejects with reasons in chat or by pasting the
     page's feedback block; `coinage feedback`.
+12b. Test kit: for 3-5 finalists, `coinage testkit` writes a one-page human test script: pick alone first, say it
+    out loud, phone test, blind reaction, next-day recall, bad-meaning check. Results come back as feedback notes.
 13. Evolve: `coinage evolve` mutates and recombines favorites, keeps a fixed share (default 25%) for unrelated
     exploration, and starts the next round at step 5.
 

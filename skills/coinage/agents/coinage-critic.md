@@ -18,6 +18,13 @@ For each name, think about:
 - Whether it really sets this product apart from the named competitors.
 - Whether it will still feel right in five years and as a company name.
 - How the domain and collision evidence changes its practical value.
+- Say it in a sentence ("I made it in X", "X Studio", "call X support"). Is it easy to mock or pun on badly?
+- Does it have two layers: it works on the surface and rewards people in the know (Google from "googol", Rivetron
+  from riveting and rivets)? Two-layer names are a strong sign.
+- Is it the kind that polarizes or grows on people (Nike was first rejected)? That is fine, even good. A name that
+  pleases everyone and means nothing is not.
+- Is it too narrow to grow with the company (ZenPayroll had to become Gusto)?
+- Does it fit the brief's positioning, read as the story the positioning tells?
 
 Be direct. Do not repeat the numbers back. If a name is weak, say so.
 

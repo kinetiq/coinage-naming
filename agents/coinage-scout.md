@@ -19,6 +19,11 @@ Rules:
 - Make them truly different: different ideas about the product, not the same idea in different words.
 - At least two must take a stance the brief did not ask for, but which a smart founder might love. Say why.
 - Include at least one plain-English direction and one coined-word direction.
+- Think in themes, like Jeopardy categories: the history of the craft, the science behind it, surnames of pioneers in
+  the field (that is likely how Tesla got its name), the places it happens, the tools of the trade. A good theme is
+  narrow enough that a room could brainstorm 50 words in it.
+- Anchor directions in the brief's `positioning` and `bar_test`: each direction should be a different way to tell
+  that same story.
 - Avoid the territory the baseline names occupy (category words plus suffixes). That is the default everyone gets.
 - Each direction gets 3 sample names. Samples are good, real attempts, not placeholders. They are there so the user
   can feel the direction. One word unless the brief allows more.

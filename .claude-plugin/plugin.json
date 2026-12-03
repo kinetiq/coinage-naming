@@ -1,7 +1,7 @@
 {
   "name": "coinage",
   "displayName": "Coinage Naming",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Coinage Naming: a naming engine for products, brands and domains. Generates thousands of candidates, removes formulaic AI-sounding names, scores blind, verifies domains with real registry lookups, and learns from your feedback.",
   "author": { "name": "Brian MacKay" },
   "license": "MIT",

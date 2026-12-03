@@ -524,3 +524,38 @@ class ScreenLabelTests(TempHome):
         labels = rank.collision_labels(project)
         self.assertEqual(labels[ids["Earful"]], "medium")
         self.assertEqual(labels[ids["Bedside"]], "low")   # failed quick lookup superseded by the screen
+
+
+class JacksonAdditionsTests(TempHome):
+    def test_default_weights_sum_to_100_and_include_timelessness(self):
+        self.assertEqual(sum(store.DEFAULT_WEIGHTS.values()), 100)
+        self.assertIn("timelessness", batches.CRITERIA)
+        self.assertIn("timelessness", batches.RUBRIC)
+
+    def test_positioning_reaches_judging_agents(self):
+        brief = dict(BRIEF, positioning="For makers, [name] is a studio.", bar_test="It plays your script.")
+        project = store.create_project("pos", brief)
+        summary = batches.brief_summary(project)
+        self.assertEqual(summary["positioning"], "For makers, [name] is a studio.")
+        self.assertEqual(summary["bar_test"], "It plays your script.")
+
+    def test_testkit_uses_favorites_and_positioning(self):
+        from coinage import testkit
+        brief = dict(BRIEF, positioning="For makers, [name] is a studio.", languages=["en-US", "es-MX"])
+        project = store.create_project("kit", brief)
+        generate.add_candidates(project, [generate.Draft(n, "t", ["x"], generator="user")
+                                          for n in ("Rivetron", "Ghostlight", "Pindrop", "Other")])
+        evo.apply_feedback(project, "favorite Rivetron\nshortlist Ghostlight Pindrop")
+        text = testkit.build(project)
+        self.assertIn("**Finalists:** Rivetron, Ghostlight, Pindrop", text)
+        self.assertIn("For makers, X is a studio.", text)
+        self.assertIn("Hi, I'm calling from Rivetron.", text)
+        self.assertIn("es-MX", text)
+        self.assertNotIn("Other", text.split("## Results")[1])
+        self.assertNotIn("Test at least 3 names", text)
+
+    def test_testkit_warns_on_fewer_than_three(self):
+        from coinage import testkit
+        project = self.make_project()
+        text = testkit.build(project, ["Rivetron"])
+        self.assertIn("Test at least 3 names", text)

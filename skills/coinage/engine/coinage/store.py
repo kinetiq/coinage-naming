@@ -135,8 +135,8 @@ CREATE TABLE IF NOT EXISTS event (
 """
 
 DEFAULT_WEIGHTS = {
-    "memorability": 20, "phonetic": 15, "distinctiveness": 15, "resonance": 15,
-    "spellability": 10, "extensibility": 10, "emotion": 10, "visual": 5,
+    "memorability": 18, "phonetic": 12, "distinctiveness": 14, "resonance": 14, "spellability": 10,
+    "extensibility": 8, "emotion": 8, "timelessness": 8, "visual": 8,
 }
 
 DEFAULT_CONFIG: dict[str, Any] = {

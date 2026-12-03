@@ -24,18 +24,22 @@ RUBRIC = {
     "phonetic": "Pleasant and easy to say aloud for the audience.",
     "distinctiveness": "Stands apart from competitors and from typical names in this category.",
     "resonance": "Meaning or sound connects to what the product does or makes people feel.",
-    "spellability": "Written correctly after only hearing it.",
-    "extensibility": "Still works if the product grows into adjacent features or a company name.",
+    "spellability": "Passes the phone test: someone who hears it once on a call can spell it, and it can't be misheard "
+                    "as another word (Lattice is heard as 'lettuce').",
+    "extensibility": "Still works if the product grows into adjacent features or a company name, and isn't so narrow "
+                     "it has to be replaced later (ZenPayroll became Gusto).",
     "emotion": "Creates the feeling the brief asks for.",
-    "visual": "Looks good as a word: balance, letter shapes, a logo-ready form.",
+    "timelessness": "Will not sound dated in 10-20 years: no naming trends of the moment (-ly, -ify, dropped vowels "
+                    "like Flickr, AI-everything).",
+    "visual": "Looks good as a word: balance, letter heights, symmetry, a logo-ready form.",
 }
 
 
 def brief_summary(project: Project) -> dict:
     """The brief fields every judging agent receives."""
     b = project.brief()
-    keep = ("product", "audience", "personality", "impressions", "desired", "undesired", "competitors",
-            "references_liked", "references_disliked", "languages", "notes")
+    keep = ("positioning", "bar_test", "product", "audience", "personality", "impressions", "name_types", "desired",
+            "undesired", "competitors", "references_liked", "references_disliked", "languages", "notes")
     return {k: b[k] for k in keep if b.get(k)}
 
 

@@ -9,7 +9,7 @@ import statistics
 import sys
 from pathlib import Path
 
-from . import batches, filters, morphology, rank, review, screen, store
+from . import batches, filters, morphology, rank, review, screen, store, testkit
 from . import directions as dirs
 from . import evolve as evo
 from . import generate as gen
@@ -193,6 +193,13 @@ def cmd_screen(args) -> int:
     high = [r["name"] for r in rank.leaderboard(project, current_round=True) if r["collision"] == "high"]
     if high:
         print("high risk now: " + ", ".join(high))
+    return 0
+
+
+def cmd_testkit(args) -> int:
+    project = _project(args)
+    path = testkit.write(project, args.names or None, Path(args.out) if args.out else None)
+    print(path)
     return 0
 
 
@@ -606,6 +613,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("out")
     s.add_argument("--status", default="scored,shortlisted,favorite")
     s.set_defaults(fn=cmd_export)
+
+    s = sub.add_parser("testkit", help="write a test script for 3-5 finalists (phone, blind reaction, next-day recall)")
+    s.add_argument("names", nargs="*", help="finalists (default: favorites and shortlist)")
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_testkit)
 
     s = sub.add_parser("projects", help="list projects")
     s.set_defaults(fn=cmd_projects)
