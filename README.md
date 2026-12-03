@@ -2,10 +2,17 @@
 
 A naming engine for products, brands and domains, built as a Claude Code plugin.
 
+```
+/coinage a budgeting app for freelance designers
+```
+
 Ask an AI model to name your product and you get the same names everyone else gets: Lumina, Narratify, VoiceForge.
 Coinage treats naming as a search problem instead. Code generates thousands of candidates. Separate agents throw out
 the formulaic ones, score the rest without knowing where they came from, and research the shortlist. Domains are
 checked against the actual registries. Each round learns from what you liked and rejected.
+
+See the steps and the ideas behind them at
+[kinetiq.github.io/coinage-naming](https://kinetiq.github.io/coinage-naming/).
 
 ## What it does
 
@@ -41,8 +48,7 @@ In Claude Code:
 /plugin install coinage@coinage-naming
 ```
 
-The repo is private for now, so this works only for accounts with access to it. Restart Claude Code (or run
-`/reload-plugins`) after installing.
+Restart Claude Code (or run `/reload-plugins`) after installing.
 
 To use the skill without the plugin, clone this repo and copy `skills/coinage` to `~/.claude/skills/coinage`. The
 skill then runs its agents through the general-purpose agent type.
@@ -50,10 +56,10 @@ skill then runs its agents through the general-purpose agent type.
 ## Use
 
 ```
-/coinage:coinage an app that turns a screenplay into a full-cast audio drama
+/coinage a budgeting app for freelance designers
 ```
 
-(Installed as a plain skill instead of a plugin, the command is `/coinage`.)
+If another plugin or skill also uses the name `coinage`, type the full form: `/coinage:coinage`.
 
 Coinage asks a few questions (audience, personality, domain rules, any words you already like), then shows you 6–8
 naming directions to pick from before it generates in volume. Then it runs the pipeline. A standard run makes
@@ -62,6 +68,22 @@ a review page where you can mark names. Paste the page's feedback back to Claude
 
 Projects are saved in `~/.coinage/projects/` (set `COINAGE_HOME` to change this). Nothing is ever deleted, rejected
 names included.
+
+## What Coinage connects to
+
+Claude reads your brief, like anything else you type in Claude Code. Beyond that, Coinage sends only candidate names
+and domain names. Your project files stay on your computer.
+
+| Service | What Coinage sends | Why |
+| --- | --- | --- |
+| IANA (`data.iana.org`, `whois.iana.org`) | A top-level domain, such as `.app` | Finds the registry that runs each domain ending. |
+| Domain registries (RDAP and WHOIS servers, such as `rdap.verisign.com`) | A candidate domain, such as `example.com` | Checks whether the domain is registered. |
+| Public DNS (`1.1.1.1`, `8.8.8.8`) | A candidate domain | Checks whether a registered domain is in use or parked. |
+| Apple App Store search (`itunes.apple.com`) | A candidate name | Finds apps that already use the name. |
+| Web search, through Claude's own search tool | A candidate name and its category | Finds brands, products and trademarks that already use the name. |
+
+- Coinage never contacts a candidate's own website.
+- Coinage has no account, no telemetry and no server of its own.
 
 ## Engine commands
 

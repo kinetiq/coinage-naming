@@ -5,5 +5,31 @@
   "description": "Coinage Naming: a naming engine for products, brands and domains. Generates thousands of candidates, removes formulaic AI-sounding names, scores blind, verifies domains with real registry lookups, and learns from your feedback.",
   "author": { "name": "Brian MacKay" },
   "license": "MIT",
-  "keywords": ["naming", "brand-names", "name-generator", "product-names", "startup-names", "domain-names", "branding", "anti-slop"]
+  "homepage": "https://kinetiq.github.io/coinage-naming/",
+  "documentationUrl": "https://kinetiq.github.io/coinage-naming/",
+  "repository": "https://github.com/kinetiq/coinage-naming",
+  "supportUrl": "https://github.com/kinetiq/coinage-naming/issues",
+  "icon": "./docs/brand/coin-icon.svg",
+  "keywords": ["naming", "brand-names", "name-generator", "product-names", "startup-names", "domain-names", "branding", "anti-slop"],
+  "network": {
+    "hosts": [
+      "data.iana.org",
+      "whois.iana.org",
+      "rdap.verisign.com",
+      "tld-rdap.verisign.com",
+      "pubapi.registry.google",
+      "rdap.identitydigital.services",
+      "rdap.publicinterestregistry.org",
+      "rdap.centralnic.com",
+      "rdap.registry.co",
+      "rdap.nic.tv",
+      "rdap.radix.host",
+      "rdap.nixiregistry.in",
+      "whois.registry.co",
+      "whois.nic.co",
+      "1.1.1.1",
+      "8.8.8.8",
+      "itunes.apple.com"
+    ]
+  }
 }
