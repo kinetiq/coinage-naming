@@ -144,8 +144,22 @@ $COINAGE batch export --stage slop
 Start one `coinage-slop-judge` per batch file it prints (pass the path). Then `$COINAGE batch import`. Every
 agent-made name is judged; triaged code names fill the rest of the budget.
 
+One judge is noisy near the cutoff: the same name can get a 5 from one judge and a 7 from the next. So names whose
+slop lands near the cutoff (default band 55 to 75, config `slop_band`) get a second opinion. When the import says
+names need one, run:
+
+```
+$COINAGE batch export --stage slop --second
+```
+
+Start one new `coinage-slop-judge` per batch file, the same way as the first pass. Do not tell the judges that these
+are second opinions or show them the first scores. Each batch also holds some clear passes and clear slop, so the
+judge does not grade the borderline names on a curve. Then `$COINAGE batch import`. The gate now uses the mean of the
+two judge scores. A name gets at most two opinions per pass.
+
 Names at or above the slop cutoff (default 65, so a judge score of 7+) leave the pool. If the user thinks the gate
 is too strict or too loose, `$COINAGE regate --cutoff <n>` re-applies a new cutoff without asking the judge again.
+`regate` also uses the mean for names with two opinions.
 
 ### 6. Blind scoring
 
@@ -234,7 +248,8 @@ Put what the user said into `references_liked`, `references_disliked`, `undesire
 
 If the user says the gate cut names they would have liked (or kept ones they think are formula), that is judge
 calibration, not taste. Adjust with `regate --cutoff`, or after editing the judge's instructions resend this round's
-agent names with `batch export --stage slop --rejudge`.
+agent names with `batch export --stage slop --rejudge`. A rejudge replaces the old judge scores, so run the
+second-opinion step again after it.
 
 If feedback loosens a hard rule (two-word names are fine, a longer name is fine), change it with
 `config --set structure.max_words=2` and give earlier casualties another pass with `filter --refilter`.

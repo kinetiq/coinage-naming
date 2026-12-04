@@ -12,10 +12,13 @@ from pathlib import Path
 from . import rank
 from .phonetics import pronounceability, spellability
 from .slop import final_slop
-from .store import Project, add_scores, latest_scores, utc_now
+from .store import SECOND_OPINION_PREFIX, Project, add_scores, latest_scores, slop_scores, utc_now
 
 STAGES = ("triage", "slop", "score", "screen", "research", "critic")
 TRIAGE_KEEP_SHARE = 0.12
+# Share of each second-opinion batch filled with clear passes and clear slop. A batch of only borderline names makes
+# the judge grade on a curve and spread them apart.
+ANCHOR_SHARE = 0.25
 CRITERIA = tuple(rank.DEFAULT_WEIGHTS)
 RISKS = ("none", "low", "medium", "high", "unknown")
 
@@ -136,8 +139,8 @@ def select(project: Project, stage: str, limit: int | None = None, rejudge: bool
         rows = [dict(r) for r in project.rows(
             "SELECT id, name, norm, strategy, status FROM candidate WHERE status IN ('judged', 'favorite', 'shortlisted')")
             if r["id"] not in busy and (r["status"] == "judged" or r["id"] not in creative)]
-        slop = latest_scores(project, "slop")
-        rows.sort(key=lambda r: final_slop(slop.get(r["id"], {}).get("judge"), slop.get(r["id"], {}).get("code", 0)))
+        slop = slop_scores(project)
+        rows.sort(key=lambda r: _final(slop, r["id"]))
         return rows[: limit or budget["score"]]
     if stage in ("critic", "research"):
         board = [r for r in rank.leaderboard(project, current_round=True) if r["id"] not in busy]
@@ -163,6 +166,63 @@ def select(project: Project, stage: str, limit: int | None = None, rejudge: bool
     raise ValueError(f"unknown stage {stage}")
 
 
+def _final(scores: dict[int, dict[str, float]], cid: int) -> int:
+    s = scores.get(cid, {})
+    return final_slop(s.get("judge"), s.get("code", 0))
+
+
+def second_opinion_queue(project: Project) -> list[dict]:
+    """Judged names with one judge opinion whose final slop lands in the borderline band (config slop_band).
+
+    One judge is noisy near the cutoff: the same name can get a 5 from one judge and a 7 from the next. These names
+    get a second, isolated opinion, and the gate then uses the mean of the two."""
+    lo, hi = project.config()["slop_band"]
+    busy = in_flight(project, "slop")
+    scores = slop_scores(project)
+    return [dict(r) for r in project.rows(
+        "SELECT id, name, norm, strategy, generator, round FROM candidate WHERE status IN ('judged', 'scored', 'slop')")
+        if r["id"] not in busy and scores.get(r["id"], {}).get("opinions") == 1
+        and lo <= _final(scores, r["id"]) <= hi]
+
+
+def _anchors(project: Project, exclude: set[int], rng: random.Random) -> tuple[list[dict], list[dict]]:
+    """Clear passes and clear slop (outside the band) to mix into second-opinion batches.
+
+    Names with one opinion and from this round come first, in random order within each group."""
+    lo, hi = project.config()["slop_band"]
+    scores = slop_scores(project)
+    rows = [dict(r) for r in project.rows(
+        "SELECT id, name, norm, strategy, generator, round FROM candidate WHERE status IN ('judged', 'scored', 'slop')")
+        if r["id"] not in exclude and "judge" in scores.get(r["id"], {})]
+    rng.shuffle(rows)
+    rows.sort(key=lambda r: (scores[r["id"]]["opinions"], r["round"] != project.round))
+    return ([r for r in rows if _final(scores, r["id"]) < lo], [r for r in rows if _final(scores, r["id"]) > hi])
+
+
+def _second_opinion_chunks(project: Project, size: int, limit: int | None) -> list[list[dict]]:
+    """Split the second-opinion queue into batches, each topped up with clear passes and clear slop."""
+    queue = second_opinion_queue(project)[: limit or None]
+    if not queue:
+        return []
+    rng = random.Random(utc_now())
+    rng.shuffle(queue)
+    passes, slops = _anchors(project, {r["id"] for r in queue} | in_flight(project, "slop"), rng)
+    core = max(1, size - int(size * ANCHOR_SHARE))
+    chunks = []
+    for start in range(0, len(queue), core):
+        chunk = queue[start:start + core]
+        wanted = max(2, round(len(chunk) * ANCHOR_SHARE / (1 - ANCHOR_SHARE)))
+        # Half clear passes, half clear slop; if one side runs short, the other fills in.
+        n_slop = min(len(slops), wanted // 2)
+        n_pass = min(len(passes), wanted - n_slop)
+        n_slop = min(len(slops), wanted - n_pass)
+        chunk = chunk + passes[:n_pass] + slops[:n_slop]
+        passes, slops = passes[n_pass:], slops[n_slop:]
+        rng.shuffle(chunk)
+        chunks.append(chunk)
+    return chunks
+
+
 def _with_depth(project: Project, depth: str) -> set[int]:
     return {r["candidate_id"] for r in project.rows(
         "SELECT DISTINCT candidate_id FROM research WHERE depth = ?", (depth,))}
@@ -184,12 +244,23 @@ def _item(stage: str, row: dict) -> dict:
 
 
 def export(project: Project, stage: str, size: int = 0, limit: int | None = None,
-           rejudge: bool = False) -> list[Path]:
-    """Write batch files for a stage. Returns their paths."""
-    rows = select(project, stage, limit, rejudge=rejudge)
+           rejudge: bool = False, second: bool = False) -> list[Path]:
+    """Write batch files for a stage. Returns their paths.
+
+    second (slop only): export the second-opinion queue instead of new names, mixed with clear passes and clear slop.
+    These batches look like any other slop batch to the judge. Their id prefix (slop2-) tells the import to add the
+    score to the name's judge scores instead of replacing them."""
+    if second and stage != "slop":
+        raise ValueError("second opinions are for the slop stage only")
     size = size or {"triage": 300, "slop": 80, "score": 50, "screen": 10, "critic": 15, "research": 4}[stage]
-    rng = random.Random(utc_now())
-    rng.shuffle(rows)
+    if second:
+        chunks = _second_opinion_chunks(project, size, limit)
+        rows = [r for c in chunks for r in c]
+    else:
+        rows = select(project, stage, limit, rejudge=rejudge)
+        rng = random.Random(utc_now())
+        rng.shuffle(rows)
+        chunks = [rows[start:start + size] for start in range(0, len(rows), size)]
     header = {"stage": stage, "brief": brief_summary(project), "round": project.round}
     if stage == "triage":
         header.update(keep_max=max(3, int(size * TRIAGE_KEEP_SHARE)))
@@ -204,18 +275,18 @@ def export(project: Project, stage: str, size: int = 0, limit: int | None = None
             row["research"] = [dict(r) for r in project.rows(
                 "SELECT kind, finding, risk, source_url, verified FROM research WHERE candidate_id = ?", (row["id"],))]
     paths = []
-    existing = [p for p in project.batches.glob(f"{stage}-r{project.round}-*.json")
+    prefix = SECOND_OPINION_PREFIX if second else f"{stage}-"
+    existing = [p for p in project.batches.glob(f"{prefix}r{project.round}-*.json")
                 if not p.name.endswith(".out.json")]
-    for n, start in enumerate(range(0, len(rows), size), start=1 + len(existing)):
-        chunk = rows[start:start + size]
-        batch_id = f"{stage}-r{project.round}-{n:03d}"
+    for n, chunk in enumerate(chunks, start=1 + len(existing)):
+        batch_id = f"{prefix}r{project.round}-{n:03d}"
         items = [_item(stage, r) for r in chunk]
         payload = {**header, "batch": batch_id, "items": items,
                    "write_results_to": str(project.batches / f"{batch_id}.out.json")}
         path = project.batches / f"{batch_id}.json"
         path.write_text(json.dumps(payload, indent=1), encoding="utf-8")
         paths.append(path)
-    project.log("batch_export", stage=stage, items=len(rows), batches=len(paths))
+    project.log("batch_export", stage=stage, items=len(rows), batches=len(paths), second=second)
     return paths
 
 
@@ -244,12 +315,20 @@ def import_results(project: Project, out_path: Path) -> dict[str, int]:
     results = [r for r in data.get("results", []) if r.get("id") in allowed]
     cutoff = project.config().get("slop_cutoff", 65)
     if stage == "slop":
+        # A second-opinion batch (slop2- id) adds to the name's judge scores. The gate uses their mean.
         add_scores(project, "slop", [(r["id"], "judge", _clamp(r["slop"])) for r in results], model, batch_id)
-        code = latest_scores(project, "slop")
+        scores = slop_scores(project)
         scored = set(latest_scores(project, "creative"))
+        second = batch_id.startswith(SECOND_OPINION_PREFIX)
         for r in results:
-            flags = ", ".join(r.get("flags", []))[:300]
-            final = final_slop(_clamp(r["slop"]), code.get(r["id"], {}).get("code", 0))
+            flags = [f for f in r.get("flags", []) if f]
+            if second:
+                # Keep the first judge's flags and add the new ones.
+                old = conn.execute("SELECT slop_flags FROM candidate WHERE id = ?", (r["id"],)).fetchone()[0] or ""
+                kept = [f for f in old.split(", ") if f]
+                flags = kept + [f for f in flags if f not in kept]
+            flags = ", ".join(flags)[:300]
+            final = _final(scores, r["id"])
             # A rejudged name that passes goes back to 'scored' if it already has creative scores.
             status = "slop" if final >= cutoff else "scored" if r["id"] in scored else "judged"
             conn.execute("UPDATE candidate SET status = ?, slop_flags = ? WHERE id = ? "
@@ -288,15 +367,17 @@ def import_results(project: Project, out_path: Path) -> dict[str, int]:
 
 
 def regate(project: Project, cutoff: float | None = None) -> dict[str, int]:
-    """Re-apply the slop cutoff to judged names from stored scores, without asking the judge again."""
+    """Re-apply the slop cutoff to judged names from stored scores, without asking the judge again.
+
+    Names with a second opinion are gated on the mean of their judge scores."""
     cutoff = cutoff if cutoff is not None else project.config().get("slop_cutoff", 65)
-    scores = latest_scores(project, "slop")
+    scores = slop_scores(project)
     moved = {"to_slop": 0, "to_judged": 0}
     for row in project.rows("SELECT id, status FROM candidate WHERE status IN ('slop', 'judged')"):
         s = scores.get(row["id"], {})
         if "judge" not in s:
             continue
-        new = "slop" if final_slop(s["judge"], s.get("code", 0)) >= cutoff else "judged"
+        new = "slop" if _final(scores, row["id"]) >= cutoff else "judged"
         if new != row["status"]:
             project.conn.execute("UPDATE candidate SET status = ? WHERE id = ?", (new, row["id"]))
             moved["to_slop" if new == "slop" else "to_judged"] += 1

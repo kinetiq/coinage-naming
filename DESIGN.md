@@ -94,6 +94,9 @@ extensibility 10, emotion 10, visual 5. Configurable per project.
    untriaged, so triage keeps the expensive judge for the few finds. All agent-made names skip triage and are
    always judged. Then `batch export --stage slop`, slop judge agents return scores, `batch import`. Cutoff 65
    (judge 7+ is cut; 5–6 is penalized in ranking). `regate --cutoff` re-applies a new cutoff from stored scores.
+   One judge is noisy near the cutoff, so names with a final slop of 55–75 (`slop_band`) get a second, isolated
+   judge (`batch export --stage slop --second`, batch ids `slop2-`, about a quarter clear passes and clear slop mixed
+   in). The gate and `regate` then use the mean of the judge scores. A normal slop batch or rejudge starts over.
 8. Score: blinded batches (names only, shuffled, no strategy) to scorer agents; weighted totals in code.
 9. Domains (code): RDAP, WHOIS, DNS fingerprint on the top N, per domain rules. Order is configurable: strict
    exact-.com projects check domains before scoring.

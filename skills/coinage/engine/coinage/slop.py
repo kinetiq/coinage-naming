@@ -89,6 +89,9 @@ def code_signals(name: str, literal_terms: list[str], baseline: list[str],
 def final_slop(judge: float | None, code: float) -> int:
     """Combine the judge's 0..10 verdict with code points 0..100. Higher is worse.
 
+    judge is the mean of the current judge opinions (store.slop_scores), so a borderline name with a second opinion
+    is gated on the average of two isolated judges.
+
     The judge leads. Code evidence (overused fragments, baseline closeness) adds up to 35 points, mostly to names the
     judge rated clean, because those are the signals a model misses."""
     if judge is None:
