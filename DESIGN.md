@@ -9,14 +9,17 @@ deduplicates, computes weighted totals, checks domains and keeps records.
 ## Layout
 
 ```
-.claude-plugin/plugin.json        plugin manifest
-.claude-plugin/marketplace.json   lets the repo act as its own marketplace
-agents/coinage-*.md               subagents (lexicographer, generator, baseline, slop judge, scorer, critic, researcher)
-skills/coinage/SKILL.md           orchestration instructions
-skills/coinage/references/*.md    stage guides the skill and agents read
-skills/coinage/engine/run.py      CLI entry point: python run.py <command>
-skills/coinage/engine/coinage/    the Python package
-skills/coinage/engine/coinage/data/  general morphology bank, overused-pattern list
+.claude-plugin/marketplace.json          lets the repo act as its own marketplace; points at plugin/
+plugin/                                  the plugin itself, and the folder submitted to Anthropic's directory
+plugin/.claude-plugin/plugin.json        plugin manifest
+plugin/agents/coinage-*.md               subagents (copies of agent-prompts/, made by tools/sync_agents.py)
+plugin/skills/coinage/SKILL.md           orchestration instructions
+plugin/skills/coinage/agent-prompts/     agent instructions, source of truth (also used without the plugin)
+plugin/skills/coinage/references/*.md    stage guides the skill and agents read
+plugin/skills/coinage/engine/run.py      CLI entry point: python run.py <command>
+plugin/skills/coinage/engine/coinage/    the Python package
+plugin/skills/coinage/engine/coinage/data/  general morphology bank, overused-pattern list, rude words
+docs/                                    GitHub Pages site and brand files (not part of the plugin)
 tests/                            unittest suite (python -m unittest discover tests)
 ```
 

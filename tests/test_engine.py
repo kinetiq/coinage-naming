@@ -11,7 +11,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "coinage" / "engine"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugin" / "skills" / "coinage" / "engine"))
 
 from coinage import batches, filters, generate, morphology, phonetics, rank, review, rude, slop, store  # noqa: E402
 from coinage import evolve as evo  # noqa: E402
@@ -483,13 +483,13 @@ if __name__ == "__main__":
 class PackagingTests(unittest.TestCase):
     def test_plugin_agents_match_skill_agents(self):
         root = Path(__file__).resolve().parents[1]
-        source = {p.name: p.read_text(encoding="utf-8") for p in (root / "skills" / "coinage" / "agents").glob("*.md")}
-        plugin = {p.name: p.read_text(encoding="utf-8") for p in (root / "agents").glob("*.md")}
+        source = {p.name: p.read_text(encoding="utf-8") for p in (root / "plugin" / "skills" / "coinage" / "agent-prompts").glob("*.md")}
+        plugin = {p.name: p.read_text(encoding="utf-8") for p in (root / "plugin" / "agents").glob("*.md")}
         self.assertEqual(source, plugin, "run python tools/sync_agents.py")
 
     def test_agent_frontmatter(self):
         root = Path(__file__).resolve().parents[1]
-        for path in (root / "skills" / "coinage" / "agents").glob("*.md"):
+        for path in (root / "plugin" / "skills" / "coinage" / "agent-prompts").glob("*.md"):
             head = path.read_text(encoding="utf-8").split("---")[1]
             self.assertIn(f"name: {path.stem}", head)
             self.assertIn("description:", head)

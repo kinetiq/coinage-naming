@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "coinage",
-      "source": "./",
+      "source": "./plugin",
       "description": "Find distinctive product and brand names with verified domain availability."
     }
   ]

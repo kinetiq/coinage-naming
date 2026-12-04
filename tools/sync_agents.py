@@ -1,4 +1,5 @@
-"""Copy agent definitions from skills/coinage/agents (source of truth) to agents/ (where the plugin loads them).
+"""Copy agent definitions from plugin/skills/coinage/agent-prompts (source of truth) to plugin/agents
+(where the plugin loads them).
 
 The skill folder keeps its own copy so a plain clone into ~/.claude/skills still has the agent instructions.
 Run after editing an agent: python tools/sync_agents.py   (--check exits 1 when out of sync)
@@ -8,8 +9,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "skills" / "coinage" / "agents"
-TARGET = ROOT / "agents"
+SOURCE = ROOT / "plugin" / "skills" / "coinage" / "agent-prompts"
+TARGET = ROOT / "plugin" / "agents"
 
 
 def main(argv: list[str]) -> int:
@@ -30,7 +31,7 @@ def main(argv: list[str]) -> int:
             return 1
         print("agents in sync")
         return 0
-    print(f"synced {len(stale)} agent file(s)" + (f"; extra in agents/: {', '.join(extra)}" if extra else ""))
+    print(f"synced {len(stale)} agent file(s)" + (f"; extra in plugin/agents/: {', '.join(extra)}" if extra else ""))
     return 0
 
 

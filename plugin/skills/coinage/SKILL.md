@@ -47,7 +47,7 @@ tell the scorer or slop judge where names came from.
 
 If a `coinage:` agent type is not available (the skill was installed without the plugin), use `general-purpose` with
 the same model the agent file names, and start the prompt with: "Read and follow
-`${CLAUDE_SKILL_DIR}/agents/<agent>.md` exactly." Then add the inputs.
+`${CLAUDE_SKILL_DIR}/agent-prompts/<agent>.md` exactly." Then add the inputs.
 
 Agents write JSON files. If an agent's file is missing or malformed, rerun that agent once. Do not write its output
 yourself.

@@ -50,7 +50,7 @@ In Claude Code:
 
 Restart Claude Code (or run `/reload-plugins`) after installing.
 
-To use the skill without the plugin, clone this repo and copy `skills/coinage` to `~/.claude/skills/coinage`. The
+To use the skill without the plugin, clone this repo and copy `plugin/skills/coinage` to `~/.claude/skills/coinage`. The
 skill then runs its agents through the general-purpose agent type.
 
 ## Use
@@ -90,14 +90,14 @@ and domain names. Your project files stay on your computer.
 The skill drives these. You can also run them yourself:
 
 ```
-python skills/coinage/engine/run.py status        # state of the current project and the next step
-python skills/coinage/engine/run.py rank --top 20 # leaderboard
-python skills/coinage/engine/run.py show 42       # full record for one name
-python skills/coinage/engine/run.py stats         # slop rate and yield by strategy
-python skills/coinage/engine/run.py domains --check example.com example.io
+python plugin/skills/coinage/engine/run.py status        # state of the current project and the next step
+python plugin/skills/coinage/engine/run.py rank --top 20 # leaderboard
+python plugin/skills/coinage/engine/run.py show 42       # full record for one name
+python plugin/skills/coinage/engine/run.py stats         # slop rate and yield by strategy
+python plugin/skills/coinage/engine/run.py domains --check example.com example.io
 ```
 
-Run `python skills/coinage/engine/run.py --help` for the full list.
+Run `python plugin/skills/coinage/engine/run.py --help` for the full list.
 
 ## Limits
 
@@ -110,8 +110,9 @@ Run `python skills/coinage/engine/run.py --help` for the full list.
 
 ```
 python -m unittest discover tests     # no network needed
-python tools/sync_agents.py           # after editing skills/coinage/agents/*.md
-claude plugin validate ./
+python tools/sync_agents.py           # after editing plugin/skills/coinage/agent-prompts/*.md
+claude plugin validate ./          # the marketplace
+claude plugin validate ./plugin    # the plugin
 ```
 
 See [DESIGN.md](DESIGN.md) for the architecture. The domain WHOIS approach borrows ideas from

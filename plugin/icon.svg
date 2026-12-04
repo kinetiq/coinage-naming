@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" role="img" aria-label="Coinage">
+  <circle cx="100" cy="110" r="88" fill="#B9AE8A"/>
+  <circle cx="100" cy="100" r="88" fill="#F2EAD3"/>
+  <circle cx="100" cy="100" r="80" fill="none" stroke="#B9AE8A" stroke-width="6"/>
+  <g fill="none" stroke="#0B3D2E" stroke-linecap="round">
+    <path d="M58 98 L92 95" stroke-width="11"/>
+    <path d="M58 78 L92 86" stroke-width="8"/>
+    <path d="M80 136 H112" stroke-width="8"/>
+    <circle cx="125" cy="95" r="25" stroke-width="7"/>
+    <path d="M143 114 Q162 136 147 162" stroke-width="6" stroke-dasharray="0.1 9"/>
+  </g>
+  <circle cx="125" cy="95" r="15" fill="#FFFFFF" stroke="#0B3D2E" stroke-width="5"/>
+  <circle cx="131" cy="98" r="8" fill="#0B3D2E"/>
+</svg>

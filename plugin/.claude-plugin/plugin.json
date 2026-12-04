@@ -1,0 +1,25 @@
+{
+  "name": "coinage",
+  "displayName": "Coinage Naming",
+  "version": "0.4.0",
+  "description": "Coinage Naming: a naming engine for products, brands and domains. Generates thousands of candidates, removes formulaic AI-sounding names, scores blind, verifies domains with real registry lookups, and learns from your feedback.",
+  "author": {
+    "name": "Brian MacKay"
+  },
+  "license": "MIT",
+  "homepage": "https://kinetiq.github.io/coinage-naming/",
+  "documentationUrl": "https://kinetiq.github.io/coinage-naming/",
+  "repository": "https://github.com/kinetiq/coinage-naming",
+  "supportUrl": "https://github.com/kinetiq/coinage-naming/issues",
+  "icon": "./icon.svg",
+  "keywords": [
+    "naming",
+    "brand-names",
+    "name-generator",
+    "product-names",
+    "startup-names",
+    "domain-names",
+    "branding",
+    "anti-slop"
+  ]
+}
