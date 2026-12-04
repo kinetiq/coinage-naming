@@ -14,6 +14,7 @@ import random
 import zlib
 
 from . import generate as gen
+from . import rude
 from .phonetics import normalize, syllabify
 from .store import Project, utc_now
 
@@ -141,6 +142,11 @@ def riff_variants(root: str, project: Project, rng: random.Random, limit: int = 
     return out[:limit]
 
 
+def _rude_warning(norm: str) -> str:
+    block, warning = rude.assess(norm)
+    return f"rude word: {block}" if block else warning
+
+
 def add_riffs(project: Project, items: list[str], kind: str, note: str = "") -> dict[str, int]:
     """Store user riffs. Names become candidates (shortlisted); roots spawn variants for triage."""
     now, rnd = utc_now(), project.round
@@ -163,6 +169,9 @@ def add_riffs(project: Project, items: list[str], kind: str, note: str = "") -> 
         project.conn.execute(
             f"UPDATE candidate SET status = 'shortlisted' WHERE norm IN ({','.join('?' * len(norms))}) "
             "AND status NOT IN ('favorite', 'rejected')", norms)
+        # The user's own name skips the filter, so record any rude-word hit as a warning they and the critic see.
+        project.conn.executemany("UPDATE candidate SET warnings = ? WHERE norm = ?",
+                                 [(_rude_warning(n), n) for n in norms])
         project.conn.commit()
     sync_brief(project)
     project.log("riff", kind=kind, items=items, new_candidates=stats["added"])

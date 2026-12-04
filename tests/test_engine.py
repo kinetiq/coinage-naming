@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "coinage" / "engine"))
 
-from coinage import batches, filters, generate, morphology, phonetics, rank, review, slop, store  # noqa: E402
+from coinage import batches, filters, generate, morphology, phonetics, rank, review, rude, slop, store  # noqa: E402
 from coinage import evolve as evo  # noqa: E402
 from coinage.cli import main  # noqa: E402
 
@@ -160,6 +160,55 @@ class FilterTests(TempHome):
         filters.run(project)
         row = project.conn.execute("SELECT status FROM candidate WHERE norm = 'gravello'").fetchone()
         self.assertEqual(row["status"], "filtered")
+
+
+class RudeWordTests(TempHome):
+    def test_sound_alike_is_flagged(self):
+        self.assertEqual(rude.assess("Pondage"), ("sounds like 'bondage'", ""))
+        self.assertEqual(rude.assess("Ass")[0], "is 'ass'")
+
+    def test_short_names_and_short_words_inside_names_pass(self):
+        # Earlier, looser rules flagged these: Tick (dick), Tide (tit), Base (booze), Com (cum).
+        for name in ["Tick", "Tide", "Base", "Com", "Assemble", "Classic", "Titan", "Cumulus", "Scunthorpe",
+                     "Pottery", "Hoedown", "Sextant", "Passage"]:
+            self.assertEqual(rude.assess(name), ("", ""), name)
+
+    def test_prefix_suffix_and_contains_only_warn(self):
+        self.assertEqual(rude.assess("Buttonly"), ("", "rude word: starts with 'butt'"))
+        self.assertEqual(rude.assess("Rebutt"), ("", "rude word: ends with 'butt'"))
+        self.assertEqual(rude.assess("Lopenisa"), ("", "rude word: contains 'penis'"))
+
+    def test_filter_drops_sound_alike_and_keeps_warned_name(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft(n, "test", ["x"], generator="agent")
+                                          for n in ["Pondage", "Thongwick", "Titan"]])
+        filters.run(project)
+        rows = {r["name"]: dict(r) for r in project.rows("SELECT name, status, filter_reason, warnings FROM candidate")}
+        self.assertEqual((rows["Pondage"]["status"], rows["Pondage"]["filter_reason"]),
+                         ("filtered", "sounds like 'bondage'"))
+        self.assertEqual(rows["Thongwick"]["status"], "ready")
+        self.assertEqual(rows["Thongwick"]["warnings"], "rude word: starts with 'thong'")
+        self.assertEqual(rows["Titan"]["warnings"], "")
+
+    def test_warning_reaches_review_and_critic_batch(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft("Thongwick", "test", ["x"], generator="agent")])
+        filters.run(project)
+        project.conn.execute("UPDATE candidate SET status = 'scored'")
+        project.conn.commit()
+        self.assertIn("starts with 'thong'", review.write(project).read_text(encoding="utf-8"))
+        items = json.loads(batches.export(project, "critic")[0].read_text(encoding="utf-8"))["items"]
+        self.assertEqual(items[0]["warnings"], "rude word: starts with 'thong'")
+
+    def test_riff_brings_back_a_filtered_name(self):
+        project = self.make_project()
+        from coinage import directions as dirs
+        generate.add_candidates(project, [generate.Draft("Pondage", "test", ["x"], generator="agent")])
+        filters.run(project)
+        dirs.add_riffs(project, ["Pondage"], "name", "I like it anyway")
+        row = project.conn.execute("SELECT status, warnings FROM candidate WHERE norm = 'pondage'").fetchone()
+        self.assertEqual(row["status"], "shortlisted")
+        self.assertEqual(row["warnings"], "rude word: sounds like 'bondage'")
 
 
 class RankTests(TempHome):

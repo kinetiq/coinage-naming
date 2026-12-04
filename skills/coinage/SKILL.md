@@ -121,6 +121,11 @@ Run both in the same message:
 
 Then `$COINAGE candidates <inputs>/gen-r<round>-*.json` (filters automatically).
 
+The filter checks names against a list of rude English words (sexual, bodily, scatological, drug). A name that is
+one, or sounds like one ("Pondage" and "bondage"), is filtered. A name that starts with, ends with or contains one
+is kept with a warning. The review page and the critic's batch show the warning. To bring back a filtered name the
+user wants, use `riff <name>`. Other languages stay with the researcher.
+
 ### 5. Triage and slop gate
 
 Code-made names are cheap and mostly unusable, so a fast reader skims them first:

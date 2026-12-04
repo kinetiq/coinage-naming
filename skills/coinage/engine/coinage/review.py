@@ -81,6 +81,7 @@ function row(c) {
   </div><div class="detail">
    ${c.rationale ? `<p>${esc(c.rationale)}</p>` : ""}
    ${c.sources.length ? `<p>from: ${esc(c.sources.join(", "))}</p>` : ""}
+   ${c.warnings ? `<p class="bad">${esc(c.warnings)}</p>` : ""}
    ${c.slop_flags ? `<p class="warn">slop flags: ${esc(c.slop_flags)}</p>` : ""}
    <p>${domainLine(c.domains)}</p>${crit}</div></div>
   <div class="acts">
@@ -135,8 +136,8 @@ def write(project: Project, out: Path | None = None, statuses: tuple[str, ...] =
     """Write review.html for the project and return its path."""
     board = rank.leaderboard(project, statuses, current_round=current_round)
     keep = ("id", "name", "strategy", "round", "status", "creative", "slop", "preference", "availability",
-            "collision", "rationale", "sources", "slop_flags", "domains", "critique", "sort_key", "convergence",
-            "direction")
+            "collision", "rationale", "sources", "slop_flags", "warnings", "domains", "critique", "sort_key",
+            "convergence", "direction")
     data = [{k: r.get(k) for k in keep} for r in board]
     for d in data:
         d["domains"] = [{k: x[k] for k in ("domain", "status")} for x in d["domains"]]

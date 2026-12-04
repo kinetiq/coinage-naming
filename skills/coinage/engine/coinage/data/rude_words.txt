@@ -1,0 +1,100 @@
+# Rude English words: sexual, bodily, scatological and drug words. Used by rude.py in the filter step.
+# English only. The researcher and critic check other languages and slang for the top names.
+#
+# Two tiers, because short words hide inside ordinary words (the Scunthorpe problem):
+#
+# [strong] Words of 4 or more letters. A name is filtered when it is the word or sounds like it
+#          ("Pondage" sounds like "bondage"). A name that starts or ends with the word, or contains a word of
+#          5 or more letters, is kept with a warning for the user and the critic.
+#
+# [short]  Words of 3 letters that are common inside normal words (class, titan, cumulus). They filter only
+#          when they are the whole name.
+#
+# One word per line. Lines that start with # are comments.
+
+[strong]
+anal
+anus
+bondage
+bong
+bonk
+boner
+boob
+booty
+booze
+brothel
+bugger
+bung
+butt
+buttock
+climax
+cock
+condom
+crap
+dick
+dildo
+dong
+dung
+enema
+erect
+fanny
+fart
+fetish
+fondle
+fuck
+grope
+hooker
+horny
+hump
+kinky
+knob
+lube
+nipple
+nude
+orgasm
+orgy
+penis
+piss
+poop
+porn
+prick
+pube
+puke
+pussy
+rectum
+scrotum
+semen
+sexy
+shag
+shit
+slut
+smut
+spank
+sperm
+stoned
+stripper
+suck
+teat
+testicle
+thong
+toke
+turd
+twat
+urine
+vagina
+vomit
+vulva
+wank
+whore
+
+[short]
+ass
+bum
+cum
+hoe
+pee
+poo
+pot
+pus
+sex
+tit

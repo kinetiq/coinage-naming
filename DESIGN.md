@@ -39,7 +39,7 @@ review.html     generated review page
 | project | slug, brief JSON, config JSON (weights, domain rules, budgets) |
 | lexicon | word, meaning, origin, language, pronunciation, category, distance (0 direct .. 3 far), note |
 | fragment | text, position (head/tail/any), impressions, source (general or project) |
-| candidate | name, norm, phonetic key, family, strategy, sources, parents, round, generator, status, filter reason |
+| candidate | name, norm, phonetic key, family, strategy, sources, parents, round, generator, status, filter reason, slop flags, warnings |
 | score | candidate, kind (slop/creative/critic/preference), criterion, value, model, batch, timestamp |
 | domain_check | cache: domain, status, confidence, method, evidence, checked_at (owned by `domains.py`) |
 | candidate_domain | candidate to domain variant link |
@@ -82,7 +82,13 @@ extensibility 10, emotion 10, visual 5. Configurable per project.
    produce thousands; generator agents add conceptual, collision, linguistic, phonetics-first and unconstrained
    names; `coinage candidates import`.
 6. Filter (code): exact and phonetic duplicates into families, structure rules, pronounceability, banned patterns,
-   prior rejects, baseline proximity.
+   rude words, prior rejects, baseline proximity. The rude-word check (`rude.py`, list in `data/rude_words.txt`)
+   filters a name that is or sounds like a rude English word: same sound spelling, one near-sound swap (b/p, d/t,
+   close vowels) for words of 5+ sound letters, any one edit for 6+. Strong words (4+ letters) that start or end
+   a name, or (5+ letters) sit inside it, only add a warning for the review page and the critic. Short words (ass,
+   tit) count only as the whole name, so Class and Titan pass. Added after "Pondage" reached 12th place in a demo
+   run with no check, because it sounds like "bondage". Tuned on 5,333 names; looser rules flagged Tick, Tide,
+   Base and Com. Before this, rude meanings were checked only late, by the researcher (top 8) and critic (top 12).
 7. Triage and slop gate. Code-made names first go to cheap triage agents (Haiku, batches of 300) that keep at
    most 12%; the rest become `culled`. First real run: combinatorial strategies were 84–100% slop when judged
    untriaged, so triage keeps the expensive judge for the few finds. All agent-made names skip triage and are

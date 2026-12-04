@@ -178,6 +178,7 @@ def _item(stage: str, row: dict) -> dict:
                                                      for d in row["domains"]]}
     if stage == "critic":
         item.update(rationale=row["rationale"], sources=row["sources"], slop_flags=row["slop_flags"],
+                    warnings=row["warnings"],
                     research=row.get("research", []))
     return item
 

@@ -1,4 +1,5 @@
-"""Deterministic filtering: structure, blocklist, pronounceability, prior rejects, baseline and phonetic families.
+"""Deterministic filtering: structure, blocklist, rude words, pronounceability, prior rejects, baseline and
+phonetic families.
 
 Status flow for a new candidate:
   new -> filtered (hard fail, reason kept) | slop (code slop over cutoff) | variant (same family as a leader) | ready
@@ -10,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-from . import slop
+from . import rude, slop
 from .phonetics import normalize, pronounceability, spellability, syllable_count
 from .store import Project, add_scores
 
@@ -110,10 +111,13 @@ def run(project: Project) -> dict[str, int]:
     for row in rows:
         cid, norm, key = row["id"], row["norm"], row["phon_key"]
         status, reason = "ready", ""
+        rude_block, warning = rude.assess(norm)
         if (why := structure_failure(row["name"], norm, rules)):
             status, reason = "filtered", why
         elif (word := _blocked(norm, blocklist)):
             status, reason = "filtered", f"blocked '{word.lstrip('^')}'"
+        elif rude_block:
+            status, reason = "filtered", rude_block
         elif (pron := pronounceability(norm))[0] < MIN_PRONOUNCEABILITY:
             status, reason = "filtered", "hard to say: " + "; ".join(pron[1])
         elif key in rejected_keys:
@@ -127,8 +131,9 @@ def run(project: Project) -> dict[str, int]:
                 status, reason = "variant", f"family of #{leaders[key]}"
             else:
                 leaders[key] = cid
-        project.conn.execute("UPDATE candidate SET status = ?, filter_reason = ?, family_id = ? WHERE id = ?",
-                             (status, reason, leaders.get(key), cid))
+        project.conn.execute(
+            "UPDATE candidate SET status = ?, filter_reason = ?, family_id = ?, warnings = ? WHERE id = ?",
+            (status, reason, leaders.get(key), warning, cid))
         counts[status] += 1
     project.conn.commit()
     add_scores(project, "slop", code_scores, model="code")

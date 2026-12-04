@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS candidate (
     status TEXT NOT NULL DEFAULT 'new',
     filter_reason TEXT DEFAULT '',
     slop_flags TEXT DEFAULT '',        -- judge's named slop patterns, comma-separated
+    warnings TEXT DEFAULT '',          -- code warnings for the user and critic, e.g. starts with a rude word
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_candidate_status ON candidate(status);
@@ -248,6 +249,7 @@ MIGRATIONS = [
     # (table, column, definition) added after the first release; older databases get them on open.
     ("candidate", "slop_flags", "TEXT DEFAULT ''"),
     ("candidate", "direction", "TEXT DEFAULT ''"),
+    ("candidate", "warnings", "TEXT DEFAULT ''"),
     ("research", "depth", "TEXT DEFAULT 'full'"),   # quick (code) / screen (fast agent) / full
 ]
 
