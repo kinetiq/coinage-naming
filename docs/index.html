@@ -43,16 +43,65 @@
   .slop { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
   .slop span { border: 1px dashed var(--engraving); border-radius: 999px; padding: 6px 14px; text-decoration: line-through; text-decoration-color: var(--orange); text-decoration-thickness: 2px; }
 
-  ol.steps { list-style: none; padding: 0; margin: 28px 0 0; counter-reset: s; }
-  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 64px 1fr; gap: 18px; padding: 18px 0; border-top: 1px solid rgba(185,174,138,.25); }
-  ol.steps li::before { content: counter(s); font-family: 'Pirata One', serif; font-size: 44px; line-height: 1; color: var(--engraving); }
-  ol.steps p { margin: 4px 0 0; }
+  .mint { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 36px; margin-top: 28px; }
+  .mint ol { list-style: none; padding: 0 0 22vh; margin: 0; }
+  .mint li { min-height: 58vh; display: flex; flex-direction: column; justify-content: center; gap: 4px; border-top: 1px solid rgba(185,174,138,.25); transition: opacity .4s; }
+  .mint.js li { opacity: .35; }
+  .mint.js li.on { opacity: 1; }
+  .mint .n { font-family: 'Pirata One', serif; font-size: 60px; line-height: 1; color: var(--engraving); }
+  .mint li.on .n { color: var(--orange); }
+  .mint li p { margin: 4px 0 0; max-width: 32em; }
+  .mint .run { font-size: 13px; color: var(--engraving); }
+  .mint .run b { color: var(--paper); font-weight: 700; }
+  .tray { position: sticky; top: 24px; align-self: start; background: var(--green-deep); border: 1px solid rgba(185,174,138,.35); border-radius: 16px; padding: 22px; }
+  .mint:not(.js) .tray { display: none; }
+  .count { font-family: 'Pirata One', serif; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .count-label { min-height: 1.6em; font-size: 14px; }
+  .bar { height: 8px; background: rgba(185,174,138,.2); border-radius: 99px; margin: 14px 0 18px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--orange); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .specimen { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgba(185,174,138,.18); position: relative; transition: opacity .5s; }
+  .specimen > div:nth-child(2) { padding-right: 100px; }
+  .specimen.benched { opacity: .45; }
+  .specimen, .r2 { max-height: 160px; transition: opacity .5s, max-height .7s ease, padding .7s ease, border-color .7s; }
+  .specimen.hide, .r2.hide { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; border-top-color: transparent; overflow: hidden; }
+  .r2 { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--orange); padding: 12px 0 6px; border-top: 1px dashed var(--orange); }
+  #specimens.late .specimen.gone .snote { display: none; }
+  .tray .coin { width: 52px; height: 52px; }
+  .tray .coin svg { width: 100%; height: 100%; overflow: visible; }
+  .tray .coin circle, .tray .coin text { transition: fill .5s, stroke .5s; }
+  .tray .coin.pulse { animation: pulse .6s; }
+  @keyframes pulse { 0% { transform: scale(1); } 35% { transform: scale(1.14) rotate(-4deg); } 100% { transform: scale(1); } }
+  .sname { font-family: 'Pirata One', serif; font-size: 27px; line-height: 1; }
+  .sname.dead { text-decoration: line-through; text-decoration-color: #E0442B; text-decoration-thickness: 3px; color: var(--engraving); }
+  .snote { font-size: 12.5px; line-height: 1.5; color: var(--engraving); min-height: 3em; margin-top: 3px; }
+  .stamp { --rot: -12deg; position: absolute; right: 0; top: 50%; opacity: 0; border: 3px solid currentColor; border-radius: 6px; padding: 0 7px; font-weight: 700; letter-spacing: 1.5px; font-size: 12px; pointer-events: none; transform: translateY(-50%) rotate(var(--rot)); }
+  .stamp.show { opacity: 1; animation: stamp .45s; }
+  @keyframes stamp { 0% { opacity: 0; transform: translateY(-50%) rotate(var(--rot)) scale(2.4); } 70% { opacity: 1; transform: translateY(-50%) rotate(var(--rot)) scale(.92); } 100% { transform: translateY(-50%) rotate(var(--rot)) scale(1); } }
+  .stamp.is-slop, .stamp.is-taken, .stamp.is-dropped { color: #E0442B; }
+  .stamp.is-fav { color: var(--orange); }
+  .stamp.is-win, .stamp.is-final { background: var(--orange); border-color: var(--orange); color: var(--ink); }
   .tag { display: inline-block; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; border-radius: 999px; padding: 1px 9px; margin-left: 8px; vertical-align: 2px; }
   .tag.you { border: 1px solid var(--orange); color: var(--orange); }
   .tag.code { border: 1px solid var(--paper); color: var(--paper); }
   .tag.agent { background: var(--engraving); color: var(--ink); }
   .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
   .legend .tag { margin: 0 6px 0 0; }
+  .js-reveal .reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s ease, transform .8s ease; }
+  .js-reveal .reveal.in { opacity: 1; transform: none; }
+  .term { max-width: 640px; margin: 26px 0 22px; background: var(--ink); border: 1px solid rgba(185,174,138,.35); border-radius: 12px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+  .term-bar { display: flex; align-items: center; gap: 7px; padding: 9px 14px; background: var(--green-deep); border-bottom: 1px solid rgba(185,174,138,.2); }
+  .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(185,174,138,.35); }
+  .term-bar span { margin-left: 8px; font-size: 12px; color: var(--engraving); letter-spacing: 1px; }
+  .term-body { padding: 14px 16px 16px; font: 14px/1.65 'Space Mono', monospace; color: var(--paper); display: flex; flex-direction: column; gap: 10px; }
+  .term-line { display: grid; grid-template-columns: 1.3em minmax(0, 1fr); overflow-wrap: anywhere; transition: opacity .5s ease, transform .5s ease; }
+  .term-line.user { background: rgba(185,174,138,.1); border-radius: 6px; padding: 4px 8px; margin: 0 -8px; }
+  .term-line.sys { color: var(--engraving); }
+  .prompt { color: var(--orange); font-weight: 700; }
+  .dot { color: var(--orange); }
+  .caret { display: inline-block; width: .6em; height: 1.1em; margin-left: 2px; vertical-align: -2px; background: var(--paper); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .term.pending .term-line:not(.shown) { display: none; }
+  .term-line.enter { opacity: 0; transform: translateY(6px); }
 
   .measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 24px; }
   .card { background: var(--green-deep); border: 1px solid rgba(185,174,138,.35); border-radius: 12px; padding: 18px; }
@@ -76,13 +125,27 @@
 
   footer { border-top: 1px solid rgba(185,174,138,.35); padding: 28px 0 48px; font-size: 13px; color: var(--engraving); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
   footer .wm { font-size: 28px; }
+  @media (prefers-reduced-motion: reduce) {
+    .mint *, .mint *::before { animation: none !important; transition: none !important; }
+    .js-reveal .reveal { opacity: 1; transform: none; transition: none; }
+  }
 
   @media (max-width: 760px) {
     .hero { grid-template-columns: 1fr; padding-top: 48px; }
     .hero .coin { order: -1; width: 180px; justify-self: start; }
     nav .links { display: none; }
-    ol.steps li { grid-template-columns: 40px 1fr; }
-    ol.steps li::before { font-size: 34px; }
+    .mint { grid-template-columns: 1fr; gap: 0; }
+    .tray { order: -1; top: 0; z-index: 2; border-radius: 0 0 14px 14px; padding: 10px 14px; }
+    .tray .label { display: none; }
+    .count { font-size: 40px; }
+    .bar { margin: 8px 0 6px; }
+    .specimen { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 4px 0; }
+    .specimen > div:nth-child(2) { padding-right: 90px; }
+    .tray .coin { width: 36px; height: 36px; }
+    .sname { font-size: 19px; }
+    .snote { display: none; }
+    .stamp { --rot: -6deg; font-size: 10px; letter-spacing: 1px; border-width: 2px; padding: 0 5px; }
+    .mint li { min-height: 46vh; }
     table, tbody, tr, td { display: block; }
     tr:first-child { display: none; }
     tr { padding: 12px 0; border-top: 1px solid rgba(185,174,138,.25); }
@@ -123,20 +186,39 @@
 
   <section id="how">
     <h2>How it works</h2>
-    <p class="intro">A standard run makes about 4,000 names, judges 600, scores 250 and checks domains for the top 40. It uses 25 to 35 agent calls, and most of them run on small, fast models.</p>
-    <div class="legend"><span><span class="tag you">you</span>you decide</span><span><span class="tag code">code</span>Python, no AI</span><span><span class="tag agent">agent</span>a Claude subagent</span></div>
-    <ol class="steps">
-      <li><div><h3>Brief <span class="tag you">you</span></h3><p>You start with one positioning line: who it's for, what it is, and how it differs. Then a short interview covers names you admire, names you hate and your domain rules.</p></div></li>
-      <li><div><h3>Baseline <span class="tag agent">agent</span></h3><p>Three throwaway agents name your product the lazy way. Their answers become the baseline. Anything close to them later counts as predictable.</p></div></li>
-      <li><div><h3>Lexicon <span class="tag agent">agent</span><span class="tag code">code</span></h3><p>An agent builds a list of about 200 words, roots and references around your product, many of them far from the obvious. Code cuts them into sound fragments.</p></div></li>
-      <li><div><h3>Directions <span class="tag agent">agent</span><span class="tag you">you</span></h3><p>A scout agent proposes 6 to 8 naming territories with sample names. You pick two or three, or add your own, before anything runs at volume.</p></div></li>
-      <li><div><h3>Generate <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>Code recombines fragments, blends words and mutates names by the thousand. Separate agents, each with one strategy, add names built from metaphor, odd pairings, real roots and sound.</p></div></li>
-      <li><div><h3>Filter and slop gate <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>Code drops names that are hard to say, banned patterns and sound-alikes. A cheap triage agent keeps the best few machine-made names. Then a slop judge cuts the formula names: startup suffixes, fake Latin, forced blends.</p></div></li>
-      <li><div><h3>Blind scoring <span class="tag agent">agent</span><span class="tag code">code</span></h3><p>Scorers see only the brief, the rubric and a shuffled list of names. They rate memorability, sound, distinctiveness, meaning, the phone test and four more criteria. Code computes the weighted totals.</p></div></li>
-      <li><div><h3>Domains <span class="tag code">code</span></h3><p>Code checks the top names against the registries with RDAP, WHOIS and DNS. A result is "likely available," "registered," "parked" or "for sale." A failed lookup is "unknown," never "available."</p></div></li>
-      <li><div><h3>Screen and research <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>A free App Store check and a quick web screen drop names that are already taken. A researcher looks deeper at the survivors and cites its sources. A critic then reviews the top 10 to 15 and spells out the trade-offs.</p></div></li>
-      <li><div><h3>Review and evolve <span class="tag you">you</span><span class="tag code">code</span></h3><p>You get a ranked table and a review page. Mark favorites and rejects, with reasons. The next round mutates and recombines what you liked, and spends a quarter of its budget on fresh ideas. For the final 3 to 5 names, a test kit walks you through testing them with real people.</p></div></li>
-    </ol>
+    <p class="intro reveal">Follow five names through one real run. The product is made up: a budgeting app that turns a freelance designer's uneven income into a steady monthly paycheck. The names, numbers and verdicts below are what Coinage actually produced.</p>
+    <div class="term reveal" id="term">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>claude</span></div>
+      <div class="term-body" id="termBody">
+        <div class="term-line user"><span class="prompt" aria-hidden="true">&gt;</span><span class="typed">/coinage a budgeting app for freelance designers</span></div>
+        <div class="term-line sys"><span class="dot" aria-hidden="true">●</span><span>Before any names, let's agree on positioning. Who is it for, and what makes it different from what they use now?</span></div>
+        <div class="term-line user"><span class="prompt" aria-hidden="true">&gt;</span><span class="typed">Freelance designers with lumpy income. It turns that into a steady monthly paycheck and plans for slow months. Spreadsheets don't.</span></div>
+        <div class="term-line sys"><span class="dot" aria-hidden="true">●</span><span>Here's a draft. Correct anything that's off:</span></div>
+      </div>
+    </div>
+    <div class="legend reveal"><span><span class="tag you">you</span>you decide</span><span><span class="tag code">code</span>Python, no AI</span><span><span class="tag agent">agent</span>a Claude subagent</span></div>
+    <div class="mint" id="mint">
+      <ol>
+        <li data-i="0"><div class="n">1</div><h3>Brief <span class="tag you">you</span></h3><p>You start with one positioning line: who it's for, what it is, and how it differs. Then a short interview covers names you admire, names you hate and your domain rules.</p><p class="run">This run: "For freelance designers whose income changes every month, X is a budgeting app that turns uneven income into a steady monthly paycheck."</p></li>
+        <li data-i="1"><div class="n">2</div><h3>Baseline <span class="tag agent">agent</span></h3><p>Three throwaway agents name your product the lazy way. Their answers become the baseline. Anything close to them later counts as predictable.</p><p class="run">This run: <b>121</b> predictable names, such as SteadyPay, PaySmooth and Balancely.</p></li>
+        <li data-i="2"><div class="n">3</div><h3>Lexicon <span class="tag agent">agent</span><span class="tag code">code</span></h3><p>An agent builds a list of about 200 words, roots and references around your product, many of them far from the obvious. Code cuts them into sound fragments.</p><p class="run">This run: <b>220</b> words and <b>676</b> fragments, from weirs and looms to Welsh and Japanese.</p></li>
+        <li data-i="3"><div class="n">4</div><h3>Directions <span class="tag agent">agent</span><span class="tag you">you</span></h3><p>A scout agent proposes 6 to 8 naming territories with sample names. You pick two or three, or add your own, before anything runs at volume.</p><p class="run">This run: <b>3</b> of 8 picked: the millworks, warp and weft, and words coined from evenness.</p></li>
+        <li data-i="4"><div class="n">5</div><h3>Generate <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>Code recombines fragments, blends words and mutates names by the thousand. Separate agents, each with one strategy, add names built from metaphor, odd pairings, real roots and sound.</p><p class="run">This run: <b>4,133</b> names, 3,905 from code and 228 from agents.</p></li>
+        <li data-i="5"><div class="n">6</div><h3>Filter and slop gate <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>Code drops names that are hard to say, banned patterns and sound-alikes. A cheap triage agent keeps the best few machine-made names. Then a slop judge cuts the formula names: startup suffixes, fake Latin, forced blends.</p><p class="run">This run: triage set aside 2,826 code names. The judge read <b>377</b> and cut 107.</p></li>
+        <li data-i="6"><div class="n">7</div><h3>Blind scoring <span class="tag agent">agent</span><span class="tag code">code</span></h3><p>Scorers see only the brief, the rubric and a shuffled list of names. They rate memorability, sound, distinctiveness, meaning, the phone test and four more criteria. Code computes the weighted totals.</p><p class="run">This run: <b>250</b> names scored. The top 40 move on.</p></li>
+        <li data-i="7"><div class="n">8</div><h3>Domains <span class="tag code">code</span></h3><p>Code checks the top names against the registries with RDAP, WHOIS and DNS. A result is "likely available," "registered," "parked" or "for sale." A failed lookup is "unknown," never "available."</p><p class="run">This run: <b>440</b> domain lookups for 40 names. None came back unknown.</p></li>
+        <li data-i="8"><div class="n">9</div><h3>Screen and research <span class="tag code">code</span><span class="tag agent">agent</span></h3><p>A free App Store check and a quick web screen drop names that are already taken. A researcher looks deeper at the survivors and cites its sources. A critic then reviews the top 10 to 15 and spells out the trade-offs.</p><p class="run">This run: 7 names hit a high-risk collision. The critic reviewed <b>12</b>.</p></li>
+        <li data-i="9"><div class="n">10</div><h3>Review and evolve <span class="tag you">you</span><span class="tag code">code</span></h3><p>You get a ranked table and a review page. Mark favorites and rejects, with reasons. The next round mutates and recombines what you liked, and spends a quarter of its budget on fresh ideas. For the final 3 to 5 names, a test kit walks you through testing them with real people.</p><p class="run">This run: one shortlist, one favorite, and <b>1,142</b> new names for round 2.</p></li>
+        <li data-i="10"><div class="n">Round 2</div><h3>Again, with what you liked <span class="tag agent">agent</span><span class="tag code">code</span><span class="tag you">you</span></h3><p>The new names go through the same gates: triage, the slop judge, blind scoring, domains, research and the critic. Then you review again. Favorites can fall out, and their offspring can take their place. You keep going until you have 3 to 5 finalists.</p><p class="run">This run: four agents added 200 names, but only 58 were new. The judges scored <b>73</b>. Legato looked good until research found it is a registered trademark for software. An agent bred Evening from Kerning: evening out, and the calm end of the day. On review, Kerning was dropped, and Evening joined Rubato as a finalist.</p></li>
+      </ol>
+      <aside class="tray" aria-label="Five names from this run, updated as you scroll">
+        <div class="label">Five names from this run</div>
+        <div class="count" id="count">0</div>
+        <div class="count-label" id="countLabel"></div>
+        <div class="bar"><i id="bar"></i></div>
+        <div id="specimens"></div>
+      </aside>
+    </div>
 
     <h3 style="margin-top:36px">Five scores, kept separate</h3>
     <div class="measures">
@@ -211,6 +293,179 @@
       setTimeout(() => { b.textContent = 'copy'; }, 1500);
     });
   }));
+</script>
+<script>
+(() => {
+  if (!("IntersectionObserver" in window)) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const term = document.getElementById("term"), body = document.getElementById("termBody");
+  const lines = [...body.querySelectorAll(".term-line")];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  document.documentElement.classList.add("js-reveal");
+  if (!reduce) {
+    body.style.minHeight = body.offsetHeight + "px";   // reserve the final height so the page below stays put
+    term.classList.add("pending");
+  }
+
+  async function typeInto(el, text, fast) {
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    el.textContent = "";
+    el.after(caret);
+    for (let n = 1; n <= text.length; n++) {
+      el.textContent = text.slice(0, n);
+      await wait(text[n - 1] === " " ? (fast ? 45 : 90) : (fast ? 18 : 38) + Math.random() * (fast ? 22 : 45));
+    }
+    await wait(300);
+    caret.remove();
+  }
+
+  async function play() {
+    if (reduce) return;
+    await wait(400);
+    for (const [k, line] of lines.entries()) {
+      const typed = line.querySelector(".typed");
+      if (typed) {
+        const text = typed.textContent;
+        typed.textContent = "";
+        line.classList.add("shown");
+        await typeInto(typed, text, k > 0);
+        await wait(500);
+      } else {
+        line.classList.add("shown", "enter");
+        void line.offsetWidth;
+        line.classList.remove("enter");
+        await wait(1100);
+      }
+    }
+  }
+
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    io.unobserve(e.target);
+    if (e.target === term) play();
+  }), { threshold: 0.6 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+})();
+</script>
+<script>
+(() => {
+  const mint = document.getElementById("mint");
+  if (!mint || !("IntersectionObserver" in window)) return;
+  mint.classList.add("js");
+  const COUNTS = [
+    [0, "names so far"], [121, "predictable names to steer away from"], [220, "words and roots in the lexicon"],
+    [3, "directions picked, of 8"], [4133, "names generated"], [270, "names pass the slop gate"],
+    [40, "top scorers move on"], [440, "domain lookups"], [12, "names reviewed by the critic"],
+    [1142, "new names in round 2"], [2, "finalists after two rounds"]
+  ];
+  const MAX = 4133;
+  const SPECIMENS = [
+    { name: "Steadline", steps: [
+      ["none", "Not made yet"], ["none", "Not made yet"], ["none", "Not made yet"], ["none", "Not made yet"],
+      ["live", "Code: a blend of “steadfast” and “keyline”"],
+      ["slop", "Triage kept it. The judge gave it 8/10: obvious combo, startup suffix"] ] },
+    { name: "Cushion", steps: [
+      ["none", "Not made yet"], ["none", "Not made yet"], ["blank", "Lexicon: “cushion,” a soft reserve"],
+      ["blank", "Waiting in the lexicon"], ["live", "Code: lifted straight from the lexicon"],
+      ["live", "Slop 5/10: familiar, but not a formula"], ["live", "Creative 64.2, 12th of 250"],
+      ["live", "cushion.com taken; usecushion.com likely available"],
+      ["taken", "Cushion is already a freelancer budgeting app (cushionapp.com)"] ] },
+    { name: "Kerning", steps: [
+      ["none", "Not made yet"], ["none", "Not made yet"], ["blank", "Lexicon: “kerning,” the space between letters"],
+      ["blank", "Waiting in the lexicon"], ["live", "Code: taken from the lexicon"],
+      ["live", "Slop 3/10"], ["live", "Creative 51.6, 149th of 250"],
+      ["benched", "Below the top 40, so no domain check"], ["benched", "Sitting out"],
+      ["fav", "Favorited. Round 2 bred 344 names from it, such as Kernwell and Kervel"],
+      ["dropped", "Dropped on review: a type joke that says nothing about money"] ] },
+    { name: "Rubato", steps: [
+      ["none", "Not made yet"], ["none", "Not made yet"], ["blank", "Lexicon: “rubato,” flexible tempo in a steady frame"],
+      ["blank", "Waiting in the lexicon"], ["live", "Code: lifted straight from the lexicon"],
+      ["live", "Slop 3/10"], ["live", "Creative 64.0, 13th of 250"],
+      ["live", "rubatohq.com likely available; rubato.com for sale"],
+      ["live", "Collision medium: small productivity apps. Critic: strong"],
+      ["win", "Shortlisted"],
+      ["final", "Front-runner. rubatohq.com, userubato.com likely available; rubato.com for sale"] ] },
+    { name: "Evening", from: 10, steps: [
+      ["final", "Bred from Kerning. eveninghq.com, useevening.com likely available"] ] }
+  ];
+  const STAMPS = { slop: "SLOP", taken: "TAKEN", dropped: "DROPPED", fav: "FAVORITE", win: "SHORTLIST",
+    final: "FINALIST" };
+  const LOOK = { none: ["none", "#B9AE8A", "transparent"], blank: ["#1d5440", "#B9AE8A", "#B9AE8A"],
+    live: ["#B9AE8A", "#F2EAD3", "#062018"], benched: ["#B9AE8A", "#F2EAD3", "#062018"],
+    slop: ["#3a2a22", "#E0442B", "#E0442B"], taken: ["#3a2a22", "#E0442B", "#E0442B"],
+    dropped: ["#3a2a22", "#E0442B", "#E0442B"],
+    fav: ["#B9AE8A", "#FF5A1F", "#062018"], win: ["#FF5A1F", "#F2EAD3", "#062018"],
+    final: ["#FF5A1F", "#F2EAD3", "#062018"] };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+
+  $("specimens").innerHTML = SPECIMENS.map((s, k) => `${s.from ? `
+    <div class="r2 hide" id="r2">Round 2</div>` : ""}
+    <div class="specimen${s.from ? " hide" : ""}" id="sp${k}">
+      <div class="coin" id="coin${k}"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="disc" cx="32" cy="32" r="28" stroke-width="3"/>
+        <circle class="rim" cx="32" cy="32" r="22" fill="none" stroke-width="1.5" stroke-dasharray="2 3"/>
+        <text x="32" y="40" text-anchor="middle" font-family="Pirata One" font-size="22">${s.name[0]}</text>
+      </svg></div>
+      <div><div class="sname" id="name${k}">${s.name}</div><div class="snote" id="note${k}"></div></div>
+      <div class="stamp" id="stamp${k}"></div>
+    </div>`).join("");
+
+  let current = -1, shown = 0, raf;
+  const last = {};
+  function count(to) {
+    cancelAnimationFrame(raf);
+    const from = shown, t0 = performance.now(), dur = reduce ? 0 : 700;
+    const tick = now => {
+      const p = dur ? Math.min(1, (now - t0) / dur) : 1;
+      shown = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      $("count").textContent = shown.toLocaleString("en-US");
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function show(i) {
+    if (i === current) return;
+    current = i;
+    mint.querySelectorAll("li").forEach(li => li.classList.toggle("on", +li.dataset.i === i));
+    const [n, label] = COUNTS[i];
+    count(n);
+    $("countLabel").textContent = label;
+    $("bar").style.width = (n ? Math.max(2, 100 * Math.log10(n + 1) / Math.log10(MAX + 1)) : 0) + "%";
+    $("specimens").classList.toggle("late", i >= 10);
+    SPECIMENS.forEach((s, k) => {
+      const hidden = s.from && i < s.from;
+      $(`sp${k}`).classList.toggle("hide", !!hidden);
+      if (s.from) $("r2").classList.toggle("hide", !!hidden);
+      if (hidden) { last[k] = "hidden"; $(`stamp${k}`).className = "stamp"; return; }
+      const [state, note] = s.steps[Math.min(i - (s.from || 0), s.steps.length - 1)];
+      const changed = last[k] !== undefined && last[k] !== state;
+      last[k] = state;
+      const svg = $(`coin${k}`).querySelector("svg"), [fill, stroke, ink] = LOOK[state];
+      const disc = svg.querySelector(".disc");
+      disc.style.fill = fill; disc.style.stroke = stroke;
+      disc.setAttribute("stroke-dasharray", state === "none" ? "4 4" : "none");
+      svg.querySelector(".rim").style.stroke = ink; svg.querySelector("text").style.fill = ink;
+      $(`sp${k}`).classList.toggle("benched", state === "benched");
+      const dead = state === "slop" || state === "taken" || state === "dropped";
+      $(`name${k}`).classList.toggle("dead", dead);
+      $(`sp${k}`).classList.toggle("gone", dead);
+      $(`note${k}`).textContent = note;
+      const st = $(`stamp${k}`);
+      if (STAMPS[state]) {
+        if (!st.classList.contains("show") || changed) { st.className = "stamp"; void st.offsetWidth; }
+        st.textContent = STAMPS[state]; st.className = `stamp is-${state} show`;
+      } else st.className = "stamp";
+      if (changed && state !== "none") { const c = $(`coin${k}`); c.classList.remove("pulse"); void c.offsetWidth; c.classList.add("pulse"); }
+    });
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(+e.target.dataset.i); }),
+    { rootMargin: "-45% 0px -45% 0px" });
+  mint.querySelectorAll("li").forEach(li => io.observe(li));
+  show(0);
+})();
 </script>
 </body>
 </html>

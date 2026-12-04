@@ -14,7 +14,7 @@
     <path d="M64 81 L92 87" stroke-width="5"/>
     <path d="M84 130 H110" stroke-width="5"/>
     <circle cx="122" cy="94" r="20" stroke-width="3.5"/>
-    <path d="M136 108 Q150 125 140 148" stroke-width="2" stroke-dasharray="3 3"/>
+    <path d="M136 108 Q151 126 141 148" stroke-width="3.5" stroke-dasharray="0.1 6"/>
   </g>
   <circle cx="122" cy="94" r="13" fill="#FFFFFF" stroke="#0B3D2E" stroke-width="4"/>
   <circle cx="127" cy="96" r="6" fill="#0B3D2E"/>
