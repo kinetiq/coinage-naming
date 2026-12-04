@@ -258,8 +258,10 @@ If feedback loosens a hard rule (two-word names are fine, a longer name is fine)
 earlier rounds were scored against an older brief. `rank --all` and `review --all` show every round.
 
 `evolve` starts a new round: mutations and recombinations of favorites, plus a protected 25% of fresh exploration.
-Also start 2–3 `coinage-generator` agents with strategy `evolve` and the favorites as seeds, plus one
-`unconstrained`. Import them, then repeat steps 5–9 for the new names.
+Also start 2–3 `coinage-generator` agents with strategy `evolve`, plus one `unconstrained`. Give each evolve
+agent different seeds: split the favorites between them, or give each one favorite and its own direction.
+Agents with the same prompt converge; in testing, 81 of 200 evolve names were repeats.
+Import them, then repeat steps 5–9 for the new names.
 
 ## Rules
 

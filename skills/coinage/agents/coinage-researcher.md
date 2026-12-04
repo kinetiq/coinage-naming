@@ -25,7 +25,9 @@ Risk levels:
 - `medium`: same name in a different but nearby field, or an active trademark that may overlap.
 - `low`: same name in an unrelated field, or minor usage.
 - `none`: nothing relevant found.
-- `unknown`: searches failed or results were unclear.
+- `unknown`: searches failed twice, or results were unclear.
+
+If a search is rate-limited or fails, wait a few seconds and run it once more before you give up on it.
 
 Each finding needs `verified`: true only when you saw the fact on the source page or result snippet. Your
 interpretation, such as a guess about confusion, is `verified: false`.

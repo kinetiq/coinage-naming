@@ -35,6 +35,7 @@ def cmd_init(args) -> int:
     name = args.name or brief.get("title") or brief.get("product", "project")[:40]
     project = store.create_project(name, brief, config)
     morphology.build_bank(project)
+    (project.path / "inputs").mkdir(exist_ok=True)
     print(f"created project '{project.slug}' at {project.path}")
     return 0
 
