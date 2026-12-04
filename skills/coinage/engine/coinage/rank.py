@@ -10,7 +10,7 @@ import json
 from . import domains as dom
 from .phonetics import normalize, similarity, syllable_count
 from .slop import final_slop
-from .store import DEFAULT_WEIGHTS, Project, latest_scores
+from .store import DEFAULT_WEIGHTS, Project, latest_scores, slop_scores
 
 RISK_ORDER = ["none", "low", "unknown", "medium", "high"]
 
@@ -113,7 +113,7 @@ def leaderboard(project: Project, statuses: tuple[str, ...] = ("scored", "shortl
     if current_round:
         cands = [c for c in cands if c["round"] == project.round or c["status"] in ("favorite", "shortlisted")]
     creative = latest_scores(project, "creative")
-    slop_scores = latest_scores(project, "slop")
+    judge_scores = slop_scores(project)
     critic = {r["candidate_id"]: dict(r) for r in project.rows("SELECT * FROM critique")}
     prefs = preference_scores(project, cands)
     collisions = collision_labels(project)
@@ -122,7 +122,7 @@ def leaderboard(project: Project, statuses: tuple[str, ...] = ("scored", "shortl
     out = []
     for c in cands:
         cid = c["id"]
-        s = slop_scores.get(cid, {})
+        s = judge_scores.get(cid, {})
         avail, doms = domain_summary(project, cid, rules)
         row = {
             **c, "sources": json.loads(c.pop("sources_json") or "[]"),

@@ -236,7 +236,8 @@ def cmd_regate(args) -> int:
 def cmd_batch(args) -> int:
     project = _project(args)
     if args.action == "export":
-        paths = batches.export(project, args.stage, size=args.size, limit=args.limit, rejudge=args.rejudge)
+        paths = batches.export(project, args.stage, size=args.size, limit=args.limit, rejudge=args.rejudge,
+                               second=args.second)
         print(f"{len(paths)} batch file(s):")
         for p in paths:
             print(f"  {p}")
@@ -254,6 +255,10 @@ def cmd_batch(args) -> int:
                 print(f"  {f.name}: FAILED ({exc})")
                 continue
             print(f"  {f.name}: {counts['results']} results, {counts['missing']} missing, {counts['ignored']} ignored")
+        queue = batches.second_opinion_queue(project)
+        if queue:
+            print(f"{len(queue)} name(s) near the slop cutoff need a second opinion: "
+                  "'batch export --stage slop --second'")
         return 0
     for p in batches.pending(project):
         print(p)
@@ -275,7 +280,7 @@ def cmd_domains(args) -> int:
         rows = [dict(r) for r in project.rows(
             f"SELECT id, name, norm FROM candidate WHERE id IN ({','.join('?' * len(args.ids))})", args.ids)]
     elif args.source == "judged":
-        slop = store.latest_scores(project, "slop")
+        slop = store.slop_scores(project)
         rows = [dict(r) for r in project.rows("SELECT id, name, norm FROM candidate WHERE status = 'judged'")]
         rows.sort(key=lambda r: slop.get(r["id"], {}).get("judge", 10))
         rows = rows[: args.top or project.config()["budget"]["domains"]]
@@ -416,10 +421,12 @@ def next_step(project: store.Project, counts: dict, lex: int, base: int, pend: l
         "AND c.round = ?", (project.round,)).fetchone()[0]
     if untriaged and triaged_round < project.config()["budget"].get("triage", 3000) * 0.9:
         return "'batch export --stage triage'"
+    if batches.second_opinion_queue(project):
+        return "'batch export --stage slop --second' (second judge for names near the cutoff)"
     if counts.get("judged"):
         return "'batch export --stage score'"
     judged_this_round = project.conn.execute(
-        "SELECT COUNT(*) FROM candidate c JOIN score s ON s.candidate_id = c.id "
+        "SELECT COUNT(DISTINCT c.id) FROM candidate c JOIN score s ON s.candidate_id = c.id "
         "WHERE s.kind = 'slop' AND s.criterion = 'judge' AND c.round = ?", (project.round,)).fetchone()[0]
     if counts.get("ready") and judged_this_round < project.config()["budget"]["slop_gate"] * 0.9:
         return "'batch export --stage slop'"
@@ -561,6 +568,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int)
     s.add_argument("--rejudge", action="store_true",
                    help="slop stage: send this round's agent names back to the judge (after prompt or brief changes)")
+    s.add_argument("--second", action="store_true",
+                   help="slop stage: export names near the cutoff (config slop_band) for a second, isolated judge; "
+                        "the gate then uses the mean of both judge scores")
     s.add_argument("files", nargs="*")
     s.set_defaults(fn=cmd_batch)
 

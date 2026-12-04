@@ -152,6 +152,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
                "research": 8, "critic": 12},
     "explore_share": 0.25,
     "slop_cutoff": 65,
+    "slop_band": [55, 75],             # final slop range (inclusive) that gets a second, isolated judge opinion
 }
 
 
@@ -296,6 +297,31 @@ def latest_scores(project: Project, kind: str) -> dict[int, dict[str, float]]:
     out: dict[int, dict[str, float]] = {}
     for row in rows:
         out.setdefault(row["candidate_id"], {})[row["criterion"]] = row["value"]
+    return out
+
+
+SECOND_OPINION_PREFIX = "slop2-"   # batch ids of second-opinion slop batches
+
+
+def slop_scores(project: Project) -> dict[int, dict[str, float]]:
+    """Latest slop scores per candidate, with 'judge' as the mean of the current judge opinions.
+
+    'opinions' holds how many judge scores the mean uses. A normal slop batch (first pass or rejudge) starts a new set
+    of opinions, so a rejudge replaces older verdicts. A second-opinion batch adds to the current set."""
+    rows = project.rows(
+        "SELECT candidate_id, criterion, value, batch FROM score WHERE kind = 'slop' ORDER BY id")
+    out: dict[int, dict[str, float]] = {}
+    judges: dict[int, list[float]] = {}
+    for row in rows:
+        cid = row["candidate_id"]
+        if row["criterion"] != "judge":
+            out.setdefault(cid, {})[row["criterion"]] = row["value"]
+        elif (row["batch"] or "").startswith(SECOND_OPINION_PREFIX) and cid in judges:
+            judges[cid].append(row["value"])
+        else:
+            judges[cid] = [row["value"]]
+    for cid, values in judges.items():
+        out.setdefault(cid, {}).update(judge=sum(values) / len(values), opinions=len(values))
     return out
 
 

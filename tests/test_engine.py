@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "coinage
 
 from coinage import batches, filters, generate, morphology, phonetics, rank, review, slop, store  # noqa: E402
 from coinage import evolve as evo  # noqa: E402
-from coinage.cli import main  # noqa: E402
+from coinage.cli import main, next_step  # noqa: E402
 
 BRIEF = {"title": "Test Studio", "product": "A budgeting app for freelance designers with uneven income.",
          "audience": "freelance designers", "impressions": ["crafted", "warm"],
@@ -245,6 +245,114 @@ class BatchTests(TempHome):
         counts = batches.import_results(project, Path(data["write_results_to"]))
         self.assertEqual(counts["ignored"], 1)
         self.assertEqual(counts["results"], 10)
+
+
+class SecondOpinionTests(TempHome):
+    """Borderline names get a second, isolated judge; the gate uses the mean of the judge scores."""
+
+    # First-pass judge score per name. Code points are zeroed, so final slop = judge * 10. Band is 55..75.
+    FIRST = {"Gravelo": 2, "Hearthwick": 3, "Marrowen": 5, "Quillmere": 5.5, "Lanterna": 6, "Bellowen": 7,
+             "Tremora": 7.5, "Cuewell": 8, "Thundra": 9}
+
+    def _judged_project(self):
+        project = self.make_project()
+        generate.add_candidates(project, [generate.Draft(n, "test", ["x"], generator="agent") for n in self.FIRST])
+        project.conn.execute("UPDATE candidate SET status = 'ready'")
+        project.conn.commit()
+        ids = {r["name"]: r["id"] for r in project.rows("SELECT id, name FROM candidate")}
+        store.add_scores(project, "slop", [(i, "code", 0) for i in ids.values()])
+        self._answer(project, batches.export(project, "slop", size=500)[0], self.FIRST)
+        return project, ids
+
+    def _answer(self, project, path, scores):
+        data = json.loads(path.read_text())
+        out = {"results": [{"id": i["id"], "slop": scores.get(i["name"], 5), "flags": []} for i in data["items"]]}
+        Path(data["write_results_to"]).write_text(json.dumps(out))
+        batches.import_results(project, Path(data["write_results_to"]))
+        return data
+
+    def _status(self, project):
+        return {r["name"]: r["status"] for r in project.rows("SELECT name, status FROM candidate")}
+
+    def test_band_selects_borderline_names(self):
+        project, _ = self._judged_project()
+        queue = {r["name"] for r in batches.second_opinion_queue(project)}
+        self.assertEqual(queue, {"Quillmere", "Lanterna", "Bellowen", "Tremora"})
+
+        project.set_config({"slop_band": [60, 70]})
+        self.assertEqual({r["name"] for r in batches.second_opinion_queue(project)}, {"Lanterna", "Bellowen"})
+
+    def test_second_opinion_batch_mixes_in_clear_names(self):
+        project, _ = self._judged_project()
+        paths = batches.export(project, "slop", second=True)
+        self.assertEqual(len(paths), 1)
+        data = json.loads(paths[0].read_text())
+        self.assertTrue(data["batch"].startswith(store.SECOND_OPINION_PREFIX))
+        self.assertEqual(data["stage"], "slop")
+        self.assertEqual(set(data["items"][0]), {"id", "name"})
+        names = {i["name"] for i in data["items"]}
+        self.assertTrue({"Quillmere", "Lanterna", "Bellowen", "Tremora"} <= names)
+        anchors = names - {"Quillmere", "Lanterna", "Bellowen", "Tremora"}
+        self.assertTrue(anchors & {"Gravelo", "Hearthwick", "Marrowen"}, "needs a clear pass")
+        self.assertTrue(anchors & {"Cuewell", "Thundra"}, "needs clear slop")
+        # Names in flight are not exported twice.
+        self.assertEqual(batches.export(project, "slop", second=True), [])
+
+    def test_mean_of_two_judges_decides_the_gate(self):
+        project, ids = self._judged_project()
+        self.assertEqual(self._status(project)["Bellowen"], "slop")     # 7 -> 70
+        self.assertEqual(self._status(project)["Lanterna"], "judged")   # 6 -> 60
+        self.assertIn("--second", self._next_step())
+        path = batches.export(project, "slop", second=True)[0]
+        self._answer(project, path, {"Bellowen": 5, "Lanterna": 8, "Quillmere": 5.5, "Tremora": 7.5})
+        scores = store.slop_scores(project)
+        self.assertEqual(scores[ids["Bellowen"]]["opinions"], 2)
+        self.assertEqual(scores[ids["Bellowen"]]["judge"], 6.0)
+        self.assertEqual(scores[ids["Lanterna"]]["judge"], 7.0)
+        status = self._status(project)
+        self.assertEqual(status["Bellowen"], "judged")                  # mean 6 -> 60
+        self.assertEqual(status["Lanterna"], "slop")                    # mean 7 -> 70
+        self.assertEqual(batches.second_opinion_queue(project), [])
+        self.assertNotIn("--second", self._next_step())
+
+    def _next_step(self):
+        project = store.open_project()
+        if not project.rows("SELECT id FROM direction"):
+            project.conn.execute("INSERT INTO direction (label, idea, source, status, round, created_at) "
+                                 "VALUES ('d', 'idea', 'user', 'chosen', 1, '')")
+            project.conn.commit()
+        counts = {r["status"]: r["n"] for r in project.rows(
+            "SELECT status, COUNT(*) AS n FROM candidate GROUP BY status")}
+        try:
+            return next_step(project, counts, lex=1, base=1, pend=[])
+        finally:
+            project.conn.close()
+
+    def test_regate_uses_the_mean(self):
+        project, ids = self._judged_project()
+        store.add_scores(project, "slop", [(ids["Marrowen"], "judge", 7)], batch="slop2-r1-001")
+        # Latest score alone (7) would give 70; the mean of 5 and 7 gives 60.
+        self.assertEqual(batches.regate(project, cutoff=65), {"to_slop": 0, "to_judged": 0})
+        self.assertEqual(self._status(project)["Marrowen"], "judged")
+        batches.regate(project, cutoff=58)
+        self.assertEqual(self._status(project)["Marrowen"], "slop")
+
+    def test_rejudge_starts_a_new_set_of_opinions(self):
+        project, ids = self._judged_project()
+        cid = ids["Bellowen"]
+        store.add_scores(project, "slop", [(cid, "judge", 5)], batch="slop2-r1-001")
+        self.assertEqual(store.slop_scores(project)[cid]["opinions"], 2)
+        store.add_scores(project, "slop", [(cid, "judge", 3)], batch="slop-r1-009")
+        self.assertEqual(store.slop_scores(project)[cid], {"code": 0, "judge": 3, "opinions": 1})
+
+    def test_cli_second_flag(self):
+        self._judged_project()
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(main(["batch", "export", "--stage", "slop", "--second"]), 0)
+        self.assertIn("slop2-r1-001.json", buf.getvalue())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["batch", "export", "--stage", "score", "--second"]), 1)
 
 
 class FeedbackTests(TempHome):
