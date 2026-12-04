@@ -5,6 +5,7 @@ import io
 import json
 import os
 import random
+import re
 import sys
 import tempfile
 import unittest
@@ -481,19 +482,67 @@ if __name__ == "__main__":
 
 
 class PackagingTests(unittest.TestCase):
-    def test_plugin_agents_match_skill_agents(self):
-        root = Path(__file__).resolve().parents[1]
-        source = {p.name: p.read_text(encoding="utf-8") for p in (root / "plugin" / "skills" / "coinage" / "agent-prompts").glob("*.md")}
-        plugin = {p.name: p.read_text(encoding="utf-8") for p in (root / "plugin" / "agents").glob("*.md")}
-        self.assertEqual(source, plugin, "run python tools/sync_agents.py")
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_copied_and_generated_files_are_in_sync(self):
+        sys.path.insert(0, str(self.ROOT / "tools"))
+        import sync_agents
+        stale = [str(p) for p, text in sync_agents.wanted().items()
+                 if not p.exists() or p.read_text(encoding="utf-8") != text]
+        self.assertEqual(stale, [], "run python tools/sync_agents.py")
+        self.assertEqual(sync_agents.extras(sync_agents.wanted()), [], "agent files with no source")
 
     def test_agent_frontmatter(self):
-        root = Path(__file__).resolve().parents[1]
-        for path in (root / "plugin" / "skills" / "coinage" / "agent-prompts").glob("*.md"):
-            head = path.read_text(encoding="utf-8").split("---")[1]
-            self.assertIn(f"name: {path.stem}", head)
-            self.assertIn("description:", head)
-            self.assertRegex(head, r"model: (haiku|sonnet|opus|inherit)")
+        folders = (self.ROOT / "plugin" / "skills" / "coinage" / "agent-prompts", self.ROOT / "plugin-lite" / "agents")
+        for folder in folders:
+            for path in folder.glob("*.md"):
+                head = path.read_text(encoding="utf-8").split("---")[1]
+                self.assertIn(f"name: {path.stem}", head)
+                self.assertIn("description:", head)
+                self.assertRegex(head, r"model: (haiku|sonnet|opus|inherit)")
+
+    def test_lite_agents_named_in_skill_exist(self):
+        lite = self.ROOT / "plugin-lite"
+        skill = (lite / "skills" / "coinage-lite" / "SKILL.md").read_text(encoding="utf-8")
+        named = set(re.findall(r"coinage-lite:([a-z-]+)", skill))
+        self.assertEqual(named, {p.stem for p in (lite / "agents").glob("*.md")})
+
+    def test_lite_meets_directory_file_rules(self):
+        """Anthropic's directory takes only text, JSON and images from unverified organizations."""
+        lite = self.ROOT / "plugin-lite"
+        text_bytes = 0
+        for path in (p for p in lite.rglob("*") if p.is_file()):
+            rel = path.relative_to(lite).as_posix()
+            self.assertTrue(path.suffix in (".md", ".json", ".svg") or rel == "LICENSE", f"file type: {rel}")
+            self.assertNotIn(path.name.lower(), ("claude.md", "claude.local.md", "agents.md"), rel)
+            if path.parent.name == "agents":
+                self.assertEqual(path.parent, lite / "agents", f"second agents folder: {rel}")
+            if path.parent.name == ".claude-plugin":
+                self.assertEqual(rel, ".claude-plugin/plugin.json", rel)
+            body = path.read_text(encoding="utf-8")
+            self.assertFalse(body.startswith("#!"), rel)
+            if path.suffix == ".svg":
+                for banned in ("<script", "<style", "href", "<image", "<!doctype"):
+                    self.assertNotIn(banned, body.lower(), rel)
+            else:
+                text_bytes += len(body.encode("utf-8"))
+                self.assertIsNone(re.search(r"^!", body, re.M), f"shell line: {rel}")
+                self.assertNotIn("@.", body, rel)
+        self.assertLess(text_bytes, 500 * 1024)
+
+    def test_lite_manifest_has_only_allowed_fields(self):
+        manifest = json.loads((self.ROOT / "plugin-lite" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        allowed = {"name", "displayName", "version", "description", "author", "license", "homepage", "repository",
+                   "keywords", "icon", "documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl",
+                   "categories", "tags"}
+        self.assertEqual(set(manifest) - allowed, set())
+
+    def test_lite_runs_no_code(self):
+        lite = self.ROOT / "plugin-lite"
+        for path in lite.rglob("*.md"):
+            body = path.read_text(encoding="utf-8").lower()
+            for banned in ("python ", "run.py", "$coinage", "bash", "npx ", "uvx ", "pip install"):
+                self.assertNotIn(banned, body, f"{path.relative_to(lite)}: {banned}")
 
 
 class ConvergenceTests(TempHome):

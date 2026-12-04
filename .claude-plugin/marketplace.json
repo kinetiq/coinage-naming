@@ -1,12 +1,19 @@
 {
   "name": "coinage-naming",
   "description": "Coinage Naming: a naming engine for products, brands and domains.",
-  "owner": { "name": "Brian MacKay" },
+  "owner": {
+    "name": "Brian MacKay"
+  },
   "plugins": [
     {
       "name": "coinage",
       "source": "./plugin",
       "description": "Find distinctive product and brand names with verified domain availability."
+    },
+    {
+      "name": "coinage-lite",
+      "source": "./plugin-lite",
+      "description": "No-code edition: agents only, registry domain checks for the best names."
     }
   ]
 }

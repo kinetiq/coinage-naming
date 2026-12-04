@@ -53,6 +53,24 @@ Restart Claude Code (or run `/reload-plugins`) after installing.
 To use the skill without the plugin, clone this repo and copy `plugin/skills/coinage` to `~/.claude/skills/coinage`. The
 skill then runs its agents through the general-purpose agent type.
 
+## Two editions
+
+Coinage comes in two editions in the same marketplace. Install one.
+
+| | Coinage | Coinage Lite |
+| --- | --- | --- |
+| Install | `/plugin install coinage@coinage-naming` | `/plugin install coinage-lite@coinage-naming` |
+| Start | `/coinage` | `/coinage-lite` |
+| Needs | Python 3.10+ | Nothing beyond Claude Code |
+| Names per round | About 4,000 from code plus about 300 from agents | About 300 from agents |
+| Domain checks | Top 40 names on 11 domains each, with RDAP, WHOIS and DNS | Top 25 names on `.com`, `.net`, `.app`, `.dev` and `.co`, with RDAP |
+| Parked and for-sale domains | Yes | Yes, from the registry's nameservers |
+| Review page | Yes | A ranked table in `results.md` and in chat |
+
+Both editions run the same agents: the slop gate with second opinions, blind scoring, collision research and the
+critic. Lite runs no code, so it can be listed in directories that do not accept programs. In testing, the top names
+came from agents in both editions.
+
 ## Use
 
 ```

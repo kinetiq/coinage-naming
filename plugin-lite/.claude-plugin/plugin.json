@@ -1,0 +1,25 @@
+{
+  "name": "coinage-lite",
+  "displayName": "Coinage Naming Lite",
+  "version": "0.1.0",
+  "description": "Coinage Naming Lite: a naming studio for products, brands and domains, built only from agents. Removes formulaic AI-sounding names, scores blind, checks real domain registries for the best names, researches collisions, and learns from your feedback. Runs no code.",
+  "author": {
+    "name": "Brian MacKay"
+  },
+  "license": "MIT",
+  "homepage": "https://kinetiq.github.io/coinage-naming/",
+  "documentationUrl": "https://kinetiq.github.io/coinage-naming/",
+  "repository": "https://github.com/kinetiq/coinage-naming",
+  "supportUrl": "https://github.com/kinetiq/coinage-naming/issues",
+  "icon": "./icon.svg",
+  "keywords": [
+    "naming",
+    "brand-names",
+    "name-generator",
+    "product-names",
+    "startup-names",
+    "domain-names",
+    "branding",
+    "anti-slop"
+  ]
+}

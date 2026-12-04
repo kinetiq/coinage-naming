@@ -21,6 +21,7 @@ Strategies:
 | linguistic | Build from real Latin, Greek, Old English, Norse or living-language roots. Verify meanings you claim. |
 | phonetic | Invent words for sound and mouth-feel first; the meaning can be thin or none. |
 | dictionary | Find real but underused words (archaic, technical, regional) that fit with a twist. |
+| lexicon | Read the whole lexicon. Pick real words from it that can stand alone as a name, and use each word as is. |
 | unconstrained | Ignore the lexicon. Go wherever good names are. |
 | evolve | Take the seed names and make siblings: same spirit, different execution. |
 

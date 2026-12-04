@@ -1,37 +1,217 @@
-"""Copy agent definitions from plugin/skills/coinage/agent-prompts (source of truth) to plugin/agents
-(where the plugin loads them).
+"""Keep the copied and generated files of both plugins in step with their sources.
 
-The skill folder keeps its own copy so a plain clone into ~/.claude/skills still has the agent instructions.
-Run after editing an agent: python tools/sync_agents.py   (--check exits 1 when out of sync)
+Full plugin: plugin/skills/coinage/agent-prompts (source of truth) is copied to plugin/agents, where the plugin
+loads them. The skill folder keeps its own copy so a plain clone into ~/.claude/skills still has the instructions.
+
+Lite plugin (plugin-lite): the shared agents are copied from the full plugin's prompts, with small edits for a
+pipeline that runs no code. Lite-only agents live in plugin-lite/skills/coinage-lite/agent-prompts. The lite
+references get the brief guide, the rude-word list, the nameserver tables and the scoring rubric from the full
+plugin, so the two editions never drift apart.
+
+Run after editing an agent or those sources: python tools/sync_agents.py   (--check exits 1 when out of sync)
 """
 
+from __future__ import annotations
+
+import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "plugin" / "skills" / "coinage" / "agent-prompts"
-TARGET = ROOT / "plugin" / "agents"
+FULL_SKILL = ROOT / "plugin" / "skills" / "coinage"
+FULL_PROMPTS = FULL_SKILL / "agent-prompts"
+FULL_AGENTS = ROOT / "plugin" / "agents"
+LITE = ROOT / "plugin-lite"
+LITE_SKILL = LITE / "skills" / "coinage-lite"
+LITE_PROMPTS = LITE_SKILL / "agent-prompts"
+LITE_AGENTS = LITE / "agents"
+LITE_REFS = LITE_SKILL / "references"
+
+sys.path.insert(0, str(FULL_SKILL / "engine"))
+from coinage import batches, domains  # noqa: E402
+
+# Shared agents: full prompt name -> lite agent name. Lite-only agents are listed in LITE_ONLY.
+SHARED = {
+    "coinage-baseline": "coinage-baseline",
+    "coinage-lexicographer": "coinage-lexicographer",
+    "coinage-scout": "coinage-scout",
+    "coinage-generator": "coinage-generator",
+    "coinage-slop-judge": "coinage-slop-judge",
+    "coinage-scorer": "coinage-scorer",
+    "coinage-screener": "coinage-lite-screener",
+    "coinage-researcher": "coinage-researcher",
+    "coinage-critic": "coinage-critic",
+}
+LITE_ONLY = ("coinage-gatekeeper", "coinage-domain-checker", "coinage-clerk")
+
+# Edits for every shared agent, then per agent. Each old text must be present, so a change to a full prompt that
+# breaks a lite edit fails loudly instead of shipping a half-edited agent.
+LITE_EDITS_ALL = [
+    ("Coinage Naming internal agent.", "Coinage Naming Lite internal agent."),
+    ("Only use when the coinage skill asks for it.", "Only use when the coinage-lite skill asks for it."),
+]
+LITE_EDITS = {
+    "coinage-scorer": [
+        ("Do not compute totals. Code does that.", "Also write `total`: the sum of the nine scores."),
+        ('"emotion": 6, "timelessness": 7, "visual": 7}', '"emotion": 6, "timelessness": 7, "visual": 7, "total": 63}'),
+    ],
+    "coinage-screener": [
+        ("name: coinage-screener", "name: coinage-lite-screener"),
+        ("tools: Read, Write, WebSearch", "tools: Read, Write, WebSearch, WebFetch"),
+        ("It holds the brief and `items` `{id, name, already_found}`.\n"
+         "`already_found` lists what code already checked (App Store titles, a live .com). Results go to the path in\n"
+         "`write_results_to`.",
+         "It holds the brief and `items` `{id, name}`. Results go to the path in\n"
+         "`write_results_to`.\n\n"
+         "For each name, first fetch the App Store search:\n"
+         "`https://itunes.apple.com/search?term=<name>&entity=software&limit=10&country=us`. List each app whose\n"
+         "title contains the name, with its category. These are the name's `already_found` hits. If the fetch fails\n"
+         "twice, say so in a finding and go on."),
+        ("First, judge `already_found`. Code found those facts but cannot tell whether they matter.",
+         "Then judge the `already_found` hits. A title match alone does not show whether it matters."),
+    ],
+    "coinage-critic": [
+        ("slop flags, code warnings, rationale", "slop flags, gatekeeper warnings, rationale"),
+        ("comes from a code check against an English", "comes from the gatekeeper's check against an English"),
+    ],
+}
+
+BRIEF_EDITS = [
+    ("They weight code generation.", "They guide the generators."),
+]
+LITE_CONFIG = """## config.json
+
+Write `config.json` in the project folder. Change only what the user asked for. Defaults:
+
+```json
+{
+  "domains": {"mode": "modifier_ok", "tlds": ["com", "app", "co"],
+              "prefixes": ["get", "use", "try"], "suffixes": ["app", "hq", "studio"]},
+  "structure": {"min_len": 4, "max_len": 12, "max_words": 1, "ascii_only": true},
+  "banned": []
+}
+```
+
+Domain modes: `exact_com` (only `.com`), `exact_any`, `exact_preferred`, `modifier_ok`, `hacks_ok` (same as
+`modifier_ok` in Lite) and `ignore`. Lite checks `.com`, `.net`, `.app`, `.dev` and `.co`. Other endings are not
+checked; see `domains.md`.
+
+`banned` holds strings, or patterns that start with `re:`, the user never wants in a name.
+"""
+
+TABLES_START = "<!-- nameserver tables: generated by tools/sync_agents.py from the full engine. Do not edit by hand. -->"
+TABLES_END = "<!-- end of generated tables -->"
+RUBRIC_START = "<!-- rubric: generated by tools/sync_agents.py from the full engine. Do not edit by hand. -->"
+RUBRIC_END = "<!-- end of generated rubric -->"
+
+
+def edit(text: str, edits: list[tuple[str, str]], label: str) -> str:
+    for old, new in edits:
+        if old not in text:
+            raise SystemExit(f"{label}: lite edit no longer applies, update tools/sync_agents.py: {old[:60]!r}")
+        text = text.replace(old, new)
+    return text
+
+
+def between(text: str, start: str, end: str, body: str, label: str) -> str:
+    if start not in text or end not in text:
+        raise SystemExit(f"{label}: generated-section markers are missing")
+    head, rest = text.split(start, 1)
+    _, tail = rest.split(end, 1)
+    return f"{head}{start}\n{body}{end}{tail}"
+
+
+def nameserver_tables() -> str:
+    lines = ["| For-sale zone | Service |", "| --- | --- |"]
+    lines += [f"| `{zone}` | {label} |" for zone, label in domains.SALE_NAMESERVERS.items()]
+    lines += ["", "| Parking zone | Service |", "| --- | --- |"]
+    lines += [f"| `{zone}` | {label} |" for zone, label in domains.PARKING_NAMESERVERS.items()]
+    return "\n".join(lines) + "\n"
+
+
+def rude_words_md() -> str:
+    source = (FULL_SKILL / "engine" / "coinage" / "data" / "rude_words.txt").read_text(encoding="utf-8")
+    tiers: dict[str, list[str]] = {}
+    tier = ""
+    for line in source.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("["):
+            tier = line.strip("[]")
+            tiers[tier] = []
+        elif tier:
+            tiers[tier].append(line)
+    return (
+        "# Rude English words\n\n"
+        "Generated by tools/sync_agents.py from the full engine's word list. Do not edit by hand.\n\n"
+        "Sexual, bodily, scatological and drug words. English only: the researcher and critic check other languages\n"
+        "and slang for the top names.\n\n"
+        "- `strong`: drop a name that is one of these words or sounds like one (\"Pondage\" sounds like \"bondage\").\n"
+        "  Keep a name that starts with, ends with or contains one, with a warning.\n"
+        "- `short`: three-letter words that hide inside normal words (class, titan). Drop a name only when it is\n"
+        "  the whole word.\n\n"
+        + "".join(f"## {name}\n\n{', '.join(words)}\n\n" for name, words in tiers.items())
+    ).rstrip() + "\n"
+
+
+def wanted() -> dict[Path, str]:
+    """Every copied or generated file and the text it should hold."""
+    out: dict[Path, str] = {}
+    for src in sorted(FULL_PROMPTS.glob("*.md")):
+        out[FULL_AGENTS / src.name] = src.read_text(encoding="utf-8")
+    for full_name, lite_name in SHARED.items():
+        text = (FULL_PROMPTS / f"{full_name}.md").read_text(encoding="utf-8")
+        text = edit(text, LITE_EDITS_ALL + LITE_EDITS.get(full_name, []), full_name)
+        out[LITE_PROMPTS / f"{lite_name}.md"] = text
+        out[LITE_AGENTS / f"{lite_name}.md"] = text
+    for name in LITE_ONLY:
+        out[LITE_AGENTS / f"{name}.md"] = (LITE_PROMPTS / f"{name}.md").read_text(encoding="utf-8")
+
+    brief = (FULL_SKILL / "references" / "brief.md").read_text(encoding="utf-8")
+    brief = edit(brief, BRIEF_EDITS, "brief.md")
+    if "## config.json" not in brief:
+        raise SystemExit("brief.md: the config.json section is missing")
+    out[LITE_REFS / "brief.md"] = brief.split("## config.json", 1)[0] + LITE_CONFIG
+    out[LITE_REFS / "rude-words.md"] = rude_words_md()
+
+    doms = LITE_REFS / "domains.md"
+    out[doms] = between(doms.read_text(encoding="utf-8"), TABLES_START, TABLES_END, nameserver_tables(), "domains.md")
+    rubric = "```json\n" + json.dumps(batches.RUBRIC, indent=1, ensure_ascii=False) + "\n```\n"
+    bat = LITE_REFS / "batches.md"
+    out[bat] = between(bat.read_text(encoding="utf-8"), RUBRIC_START, RUBRIC_END, rubric, "batches.md")
+    return out
+
+
+def extras(expected: dict[Path, str]) -> list[str]:
+    """Agent files in a target folder that no source accounts for."""
+    known = {p for p in expected}
+    found = []
+    for folder in (FULL_AGENTS, LITE_AGENTS):
+        found += [str(p.relative_to(ROOT)) for p in folder.glob("*.md") if p not in known]
+    lite_sources = {LITE_PROMPTS / f"{n}.md" for n in LITE_ONLY} | {p for p in known if p.parent == LITE_PROMPTS}
+    found += [str(p.relative_to(ROOT)) for p in LITE_PROMPTS.glob("*.md") if p not in lite_sources]
+    return found
 
 
 def main(argv: list[str]) -> int:
     check = "--check" in argv
-    TARGET.mkdir(exist_ok=True)
+    expected = wanted()
     stale = []
-    for src in sorted(SOURCE.glob("*.md")):
-        dst = TARGET / src.name
-        text = src.read_text(encoding="utf-8")
-        if not dst.exists() or dst.read_text(encoding="utf-8") != text:
-            stale.append(src.name)
+    for path, text in expected.items():
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            stale.append(str(path.relative_to(ROOT)))
             if not check:
-                dst.write_text(text, encoding="utf-8")
-    extra = sorted(p.name for p in TARGET.glob("*.md") if not (SOURCE / p.name).exists())
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+    extra = extras(expected)
     if check:
         if stale or extra:
             print("out of sync:", ", ".join(stale + extra))
             return 1
         print("agents in sync")
         return 0
-    print(f"synced {len(stale)} agent file(s)" + (f"; extra in plugin/agents/: {', '.join(extra)}" if extra else ""))
+    print(f"synced {len(stale)} file(s)" + (f"; extra agent files: {', '.join(extra)}" if extra else ""))
     return 0
 
 
